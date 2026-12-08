@@ -132,10 +132,11 @@ func (m DirectMessage) ToModel(favParticipantIDs []uint32) *model.DirectMessage 
 		}
 	}
 	return &model.DirectMessage{
-		ID:           m.ID,
-		GamePeriodID: m.GamePeriodID,
-		Type:         *model.MessageTypeValueOf(m.MessageTypeCode),
-		Sender:       sender,
+		ID:                     m.ID,
+		GameParticipantGroupID: m.GameParticipantGroupID,
+		GamePeriodID:           m.GamePeriodID,
+		Type:                   *model.MessageTypeValueOf(m.MessageTypeCode),
+		Sender:                 sender,
 		Content: model.MessageContent{
 			Number:            m.MessageNumber,
 			Text:              m.MessageContent,

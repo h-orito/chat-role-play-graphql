@@ -647,14 +647,15 @@ func selectGameParticipantGroupLatests(db *gorm.DB, ids []uint32) ([]GamePartici
 
 func findRdbGameParticipantGroups(db *gorm.DB, query model.GameParticipantGroupsQuery) ([]GameParticipantGroup, error) {
 	var rdb []GameParticipantGroup
-	result := db.Model(&GameParticipantGroup{}).Where("game_id = ?", query.GameID)
+	// メンバー条件では game_participant_group_members を JOIN するため、列名はテーブル名で修飾する
+	result := db.Model(&GameParticipantGroup{}).Where("game_participant_groups.game_id = ?", query.GameID)
 	if query.IDs != nil {
-		result = result.Where("id in (?)", *query.IDs)
+		result = result.Where("game_participant_groups.id in (?)", *query.IDs)
 	}
 	if query.MemberGroupParticipantID != nil {
 		result = result.
 			Joins("inner join game_participant_group_members on game_participant_group_members.game_participant_group_id = game_participant_groups.id").
-			Where("game_participant_id = ?", *query.MemberGroupParticipantID)
+			Where("game_participant_group_members.game_participant_id = ?", *query.MemberGroupParticipantID)
 	}
 	result = result.Find(&rdb)
 	if errors.Is(result.Error, gorm.ErrRecordNotFound) {
