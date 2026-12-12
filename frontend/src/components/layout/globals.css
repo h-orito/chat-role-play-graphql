@@ -29,3 +29,133 @@
     display: none;
   }
 }
+
+/*
+ * テーマの色。値は theme.ts のテーマから CSS 変数 (--crp-*) として出している。
+ * どのクラスがテーマ編集画面のどの項目に対応するかは theme.ts の型を参照。
+ */
+body {
+  color: var(--crp-base-text);
+  background-color: var(--crp-base-background);
+}
+
+.base-text {
+  color: var(--crp-base-text);
+}
+.muted-text {
+  color: var(--crp-base-muted-text);
+}
+.base-link {
+  color: var(--crp-base-link);
+}
+.link-hover:hover {
+  color: var(--crp-base-link);
+}
+.base-background {
+  background-color: var(--crp-base-background);
+}
+.base-border {
+  border-color: var(--crp-base-border);
+}
+/* 一覧の行やページ番号など、ボタンほど目立たせないものに地の色からの差で付けるホバー */
+.base-hover:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--crp-base-text) 10%, transparent);
+}
+
+.heading {
+  color: var(--crp-heading-text);
+  background-color: var(--crp-heading-background);
+}
+
+.sidebar-background {
+  background-color: var(--crp-sidebar-background);
+}
+.sidebar-text {
+  color: var(--crp-sidebar-text);
+}
+.sidebar-hover:hover {
+  background-color: var(--crp-sidebar-hover);
+}
+
+.accent-border {
+  border-color: var(--crp-accent-color);
+}
+.accent-selected {
+  color: var(--crp-accent-text);
+  background-color: var(--crp-accent-background);
+}
+
+.primary-button,
+.secondary-button,
+.warning-button,
+.danger-button {
+  border: none;
+  border-radius: 0.375rem;
+  transition: background-color 0.15s;
+}
+.primary-button:disabled,
+.secondary-button:disabled,
+.warning-button:disabled,
+.danger-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.primary-button:focus-visible,
+.secondary-button:focus-visible,
+.warning-button:focus-visible,
+.danger-button:focus-visible {
+  outline: 2px solid var(--crp-accent-color);
+  outline-offset: 2px;
+}
+.primary-button {
+  color: var(--crp-primary-text);
+  background-color: var(--crp-primary-background);
+}
+.primary-button:hover:not(:disabled) {
+  background-color: var(--crp-primary-hover);
+}
+.secondary-button {
+  color: var(--crp-secondary-text);
+  background-color: var(--crp-secondary-background);
+}
+.secondary-button:hover:not(:disabled) {
+  background-color: var(--crp-secondary-hover);
+}
+.warning-button {
+  color: var(--crp-warning-text);
+  background-color: var(--crp-warning-background);
+}
+.warning-button:hover:not(:disabled) {
+  background-color: var(--crp-warning-hover);
+}
+.danger-button {
+  color: var(--crp-danger-text);
+  background-color: var(--crp-danger-background);
+}
+.danger-button:hover:not(:disabled) {
+  background-color: var(--crp-danger-hover);
+}
+
+.alert-text {
+  color: var(--crp-alert-text);
+}
+.alert-border {
+  border-color: var(--crp-alert-border);
+}
+.alert-background {
+  color: var(--crp-alert-box-text);
+  background-color: var(--crp-alert-background);
+}
+
+.notification-text {
+  color: var(--crp-notification-text);
+}
+.notification-background {
+  background-color: var(--crp-notification-background);
+}
+.notification-border {
+  border-color: var(--crp-notification-border);
+}
+.accent-selected:hover {
+  background-color: var(--crp-accent-background);
+}
