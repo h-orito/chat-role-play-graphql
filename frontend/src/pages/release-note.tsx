@@ -25,6 +25,13 @@ export default function CreateGame() {
 
           <hr />
 
+          <ReleaseContent label='機能拡張' date='2026/12/12'>
+            <li>
+              改善:
+              ログインの有効期限が切れたとき、いきなりログイン画面へ移動せず、案内ダイアログを表示するよう変更。再ログインするか、ログアウトした状態で閲覧を続けるかを選べます
+            </li>
+          </ReleaseContent>
+
           <ReleaseContent label='機能拡張' date='2026/09/01'>
             <li>
               改善: 年齢制限が R18 / R18G のゲームでは広告を表示しないよう変更

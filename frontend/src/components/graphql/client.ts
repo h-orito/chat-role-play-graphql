@@ -10,20 +10,20 @@ import { createUploadLink } from 'apollo-upload-client'
 type GetAccessTokenFn = (
   isAuthenticated: boolean,
   getAccessTokenSilently: () => Promise<string>,
-  loginWithRedirect: () => Promise<void>
+  onSessionExpired: () => void
 ) => Promise<string | null | undefined>
 
 export const createClient = async (
   isAuthenticated: boolean,
   getAccessTokenSilently: () => Promise<string>,
-  loginWithRedirect: () => Promise<void>,
+  onSessionExpired: () => void,
   getAccessToken: GetAccessTokenFn
 ) => {
   const authLink = setContext(async (_, { headers }) => {
     const accessToken = await getAccessToken(
       isAuthenticated,
       getAccessTokenSilently,
-      loginWithRedirect
+      onSessionExpired
     )
     return {
       headers: {
