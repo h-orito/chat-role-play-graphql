@@ -1,13 +1,12 @@
-import { Dispatch, SetStateAction, useEffect, useState } from 'react'
+import { Dispatch, SetStateAction } from 'react'
 import Modal from '@/components/modal/modal'
 import { useModal } from '@/components/hooks/use-modal'
 import { ChromePicker, ColorResult } from 'react-color'
 import {
-  BaseTheme,
-  SidebarTheme,
   Theme,
-  TypeTheme,
-  parseGameTheme
+  ThemeGroupName,
+  parseGameTheme,
+  themeToCssVariables
 } from '@/components/theme/theme'
 
 type Props = {
@@ -15,254 +14,223 @@ type Props = {
   setTheme: Dispatch<SetStateAction<string | null>>
 }
 
+type GroupDefinition = {
+  name: ThemeGroupName
+  label: string
+  description: string
+  items: Array<{ key: string; label: string }>
+}
+
+const buttonItems = [
+  { key: 'text', label: '文字' },
+  { key: 'background', label: '背景' },
+  { key: 'hover', label: 'ホバー時の背景' }
+]
+
+const groupDefinitions: GroupDefinition[] = [
+  {
+    name: 'base',
+    label: '通常',
+    description: '画面の背景と本文、リンク、枠線や区切り線。',
+    items: [
+      { key: 'text', label: '文字' },
+      { key: 'mutedText', label: '薄い文字' },
+      { key: 'link', label: 'リンク' },
+      { key: 'background', label: '背景' },
+      { key: 'border', label: '枠線' }
+    ]
+  },
+  {
+    name: 'heading',
+    label: '見出し',
+    description: 'パネル（発言欄など）や表の見出し。',
+    items: [
+      { key: 'text', label: '文字' },
+      { key: 'background', label: '背景' }
+    ]
+  },
+  {
+    name: 'sidebar',
+    label: 'メニュー',
+    description: 'サイドバー、上下のメニュー。',
+    items: [
+      { key: 'text', label: '文字' },
+      { key: 'background', label: '背景' },
+      { key: 'hover', label: 'ホバー時の背景' }
+    ]
+  },
+  {
+    name: 'accent',
+    label: '強調',
+    description:
+      '線は選択中のタブの下線や発言欄の枠、背景と文字は選択中の選択肢やページ番号に使われます。',
+    items: [
+      { key: 'color', label: '線' },
+      { key: 'background', label: '選択中の背景' },
+      { key: 'text', label: '選択中の文字' }
+    ]
+  },
+  {
+    name: 'primary',
+    label: '決定ボタン',
+    description: '「発言する」「保存する」など、操作を進めるボタン。',
+    items: buttonItems
+  },
+  {
+    name: 'secondary',
+    label: 'キャンセルボタン',
+    description: '「閉じる」など、操作をやめるボタン。',
+    items: buttonItems
+  },
+  {
+    name: 'warning',
+    label: '警告ボタン',
+    description: '注意して押してほしいボタン。',
+    items: buttonItems
+  },
+  {
+    name: 'danger',
+    label: '削除ボタン',
+    description: '削除や退出など、元に戻せない操作のボタン。',
+    items: buttonItems
+  },
+  {
+    name: 'alert',
+    label: 'エラー・注意',
+    description:
+      '文字と枠線は入力エラー、注意書きは参加登録時などに出る注意事項に使われます。',
+    items: [
+      { key: 'text', label: '文字' },
+      { key: 'border', label: '枠線' },
+      { key: 'background', label: '注意書きの背景' },
+      { key: 'boxText', label: '注意書きの文字' }
+    ]
+  },
+  {
+    name: 'notification',
+    label: '説明',
+    description: 'お知らせや入力欄の説明。',
+    items: [
+      { key: 'text', label: '文字' },
+      { key: 'background', label: '背景' },
+      { key: 'border', label: '枠線' }
+    ]
+  }
+]
+
 export default function ThemeEdit({ theme, setTheme }: Props) {
   const currentTheme = parseGameTheme(theme)
 
-  const setThemeJson = (json: Theme) => setTheme(JSON.stringify(json))
-  const setPrimary = (typeTheme: TypeTheme) => {
-    setThemeJson({
+  const setColor = (group: ThemeGroupName, key: string, color: string) => {
+    const newTheme: Theme = {
       ...currentTheme,
-      primary: typeTheme
-    })
-  }
-  const setSecondary = (typeTheme: TypeTheme) => {
-    setThemeJson({
-      ...currentTheme,
-      secondary: typeTheme
-    })
-  }
-  const setWarning = (typeTheme: TypeTheme) => {
-    setThemeJson({
-      ...currentTheme,
-      warning: typeTheme
-    })
-  }
-  const setDanger = (typeTheme: TypeTheme) => {
-    setThemeJson({
-      ...currentTheme,
-      danger: typeTheme
-    })
+      [group]: { ...currentTheme[group], [key]: color }
+    }
+    setTheme(JSON.stringify(newTheme))
   }
 
   return (
     <div className='my-4'>
-      <BaseColor theme={currentTheme} setTheme={setThemeJson} />
-      <SidebarColor theme={currentTheme} setTheme={setThemeJson} />
-      <TypeThemeColor
-        typeName='決定系'
-        theme={currentTheme}
-        typeTheme={currentTheme.primary}
-        setTypeTheme={setPrimary}
-      />
-      <TypeThemeColor
-        typeName='キャンセル系'
-        theme={currentTheme}
-        typeTheme={currentTheme.secondary}
-        setTypeTheme={setSecondary}
-      />
-      <TypeThemeColor
-        typeName='警告系'
-        theme={currentTheme}
-        typeTheme={currentTheme.warning}
-        setTypeTheme={setWarning}
-      />
-      <TypeThemeColor
-        typeName='破壊系'
-        theme={currentTheme}
-        typeTheme={currentTheme.danger}
-        setTypeTheme={setDanger}
-      />
-      <NotificationColor
-        typeName='説明系'
-        theme={currentTheme}
-        setTheme={setThemeJson}
-      />
+      <div className='sticky top-0 z-10 py-2'>
+        <ThemePreview theme={currentTheme} />
+      </div>
+      {groupDefinitions.map((group) => (
+        <div key={group.name} className='base-border my-4 border-b pb-4'>
+          <strong>{group.label}</strong>
+          <p className='muted-text text-xs'>{group.description}</p>
+          <div className='mt-2 flex flex-wrap justify-center gap-x-4 gap-y-2'>
+            {group.items.map((item) => {
+              const colors = currentTheme[group.name] as Record<string, string>
+              return (
+                <div key={item.key} className='flex items-center'>
+                  {item.label}:&nbsp;
+                  <ColorPicker
+                    label={`${group.label}の${item.label}`}
+                    color={colors[item.key]}
+                    setColor={(c) => setColor(group.name, item.key, c)}
+                  />
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
 
-const BaseColor = ({
-  theme,
-  setTheme
-}: {
-  theme: Theme
-  setTheme: (t: Theme) => void
-}) => {
-  const setBase = (typeTheme: BaseTheme) => {
-    setTheme({
-      ...theme,
-      base: typeTheme
-    })
-  }
-  const setText = (c: string) => setBase({ ...theme.base, text: c })
-  const setLink = (c: string) => setBase({ ...theme.base, link: c })
-  const setBackground = (c: string) => setBase({ ...theme.base, background: c })
-  const setBorder = (c: string) => setBase({ ...theme.base, border: c })
-
+// テーマの色を CSS 変数としてこの中だけに適用し、実際の部品で見た目を確認する
+const ThemePreview = ({ theme }: { theme: Theme }) => {
+  const stop = (e: React.MouseEvent) => e.preventDefault()
   return (
-    <div className='base-border my-4 border-b'>
-      <strong>通常</strong>
-      <div className='mt-1 flex justify-center gap-4'>
-        <div className=''>
-          文字:&nbsp;
-          <ColorPicker color={theme.base.text} setColor={setText} />
+    <div
+      style={themeToCssVariables(theme) as React.CSSProperties}
+      className='base-border overflow-hidden rounded-md border text-sm'
+    >
+      <div className='flex'>
+        <div className='sidebar-background sidebar-text w-28 shrink-0 p-2 text-xs'>
+          <p className='sidebar-hover rounded-md p-1'>メニュー</p>
+          <p className='sidebar-hover rounded-md p-1'>ゲーム設定</p>
         </div>
-        <div className=''>
-          リンク:&nbsp;
-          <ColorPicker color={theme.base.link} setColor={setLink} />
-        </div>
-        <div className=''>
-          背景:&nbsp;
-          <ColorPicker color={theme.base.background} setColor={setBackground} />
-        </div>
-        <div className=''>
-          枠線:&nbsp;
-          <ColorPicker color={theme.base.border} setColor={setBorder} />
-        </div>
-      </div>
-      <div className='mb-4 mt-2 flex justify-center'>
-        <div
-          style={{
-            color: theme.base.text,
-            backgroundColor: theme.base.background
-          }}
-          className='p-2'
-        >
-          通常部分の背景や文字色のサンプルです。
-          <hr style={{ borderColor: theme.base.border }} />
-          ↑は枠線色のサンプルです。
-          <span className='base-link cursor-pointer'>リンク</span>
-          はこの文字色で表示されます。
-        </div>
-      </div>
-    </div>
-  )
-}
-
-const SidebarColor = ({
-  theme,
-  setTheme
-}: {
-  theme: Theme
-  setTheme: (t: Theme) => void
-}) => {
-  const setSidebar = (sidebarTheme: SidebarTheme) => {
-    setTheme({
-      ...theme,
-      sidebar: sidebarTheme
-    })
-  }
-  const setText = (c: string) => setSidebar({ ...theme.sidebar, text: c })
-  const setBackground = (c: string) =>
-    setSidebar({ ...theme.sidebar, background: c })
-  const setHover = (c: string) => setSidebar({ ...theme.sidebar, hover: c })
-
-  return (
-    <div className='base-border my-4 border-b'>
-      <strong>メニュー</strong>
-      <div className='mt-1 flex justify-center gap-4'>
-        <div className=''>
-          文字:&nbsp;
-          <ColorPicker color={theme.sidebar.text} setColor={setText} />
-        </div>
-        <div className=''>
-          背景:&nbsp;
-          <ColorPicker
-            color={theme.sidebar.background}
-            setColor={setBackground}
-          />
-        </div>
-        <div className=''>
-          ホバー時:&nbsp;
-          <ColorPicker color={theme.sidebar.hover} setColor={setHover} />
-        </div>
-      </div>
-      <div className='mb-4 mt-2 flex justify-center'>
-        <div className='sidebar-sample cursor-pointer p-2'>
-          サイドバー、メニューの背景や文字色のサンプルです。
-        </div>
-        <style jsx>
-          {`
-            .sidebar-sample {
-              color: ${theme.sidebar.text};
-              background-color: ${theme.sidebar.background};
-              &:hover {
-                background-color: ${theme.sidebar.hover};
-              }
-            }
-          `}
-        </style>
-      </div>
-    </div>
-  )
-}
-
-const TypeThemeColor = ({
-  typeName,
-  theme,
-  typeTheme,
-  setTypeTheme
-}: {
-  typeName: string
-  theme: Theme
-  typeTheme: TypeTheme
-  setTypeTheme: (typeTheme: TypeTheme) => void
-}) => {
-  const setText = (c: string) => setTypeTheme({ ...typeTheme, text: c })
-  const setBackground = (c: string) =>
-    setTypeTheme({ ...typeTheme, background: c })
-  const setBorder = (c: string) => setTypeTheme({ ...typeTheme, border: c })
-  const setActive = (c: string) => setTypeTheme({ ...typeTheme, active: c })
-
-  return (
-    <div className='base-border my-4 border-b'>
-      <strong>{typeName}</strong>
-      <div className='mt-1 flex justify-center gap-4'>
-        <div>
-          文字:&nbsp;
-          <ColorPicker color={typeTheme.text} setColor={setText} />
-        </div>
-        <div>
-          背景:&nbsp;
-          <ColorPicker color={typeTheme.background} setColor={setBackground} />
-        </div>
-        <div>
-          枠線:&nbsp;
-          <ColorPicker color={typeTheme.border} setColor={setBorder} />
-        </div>
-        <div>
-          アクティブ:&nbsp;
-          <ColorPicker color={typeTheme.active} setColor={setActive} />
-        </div>
-      </div>
-      <div className='mb-4 mt-2 flex justify-center'>
-        <div
-          className='p-2'
-          style={{
-            color: theme.base.text,
-            backgroundColor: theme.base.background
-          }}
-        >
-          {typeName}ボタンの文字色や背景色に使用されます。
-          <div>
-            <>
-              <button
-                className={`sample-button rounded-sm border px-4 py-1`}
-                onClick={(e: React.MouseEvent) => e.preventDefault()}
-              >
-                {typeName}ボタン
-              </button>
-              <style jsx>{`
-                .sample-button {
-                  color: ${typeTheme.text};
-                  background-color: ${typeTheme.background};
-                  border-color: ${typeTheme.border};
-                  &:hover {
-                    background-color: ${typeTheme.active};
-                  }
-                }
-              `}</style>
-            </>
+        <div className='base-background base-text flex-1 space-y-2 p-2'>
+          <div className='base-border flex border-b text-xs'>
+            <span className='accent-border border-b-2 px-2 py-1'>ホーム</span>
+            <span className='px-2 py-1'>自分宛</span>
+          </div>
+          <div className='base-border overflow-hidden rounded-md border'>
+            <div className='heading base-border border-b px-2 py-1'>見出し</div>
+            <div className='space-y-1 p-2'>
+              <p>
+                本文の文字です。<span className='base-link'>リンク</span>
+                <span className='muted-text ml-2 text-xs'>
+                  #1 2026/12/12 21:00
+                </span>
+              </p>
+              <div className='flex text-xs'>
+                <span className='accent-border accent-selected rounded-l-md border px-2 py-1'>
+                  選択中
+                </span>
+                <span className='accent-border rounded-r-md border-y border-r px-2 py-1'>
+                  未選択
+                </span>
+              </div>
+              <div className='flex flex-wrap gap-2'>
+                <button
+                  className='primary-button rounded-md px-3 py-[3px]'
+                  onClick={stop}
+                >
+                  決定
+                </button>
+                <button
+                  className='secondary-button rounded-md px-3 py-[3px]'
+                  onClick={stop}
+                >
+                  キャンセル
+                </button>
+                <button
+                  className='warning-button rounded-md px-3 py-[3px]'
+                  onClick={stop}
+                >
+                  警告
+                </button>
+                <button
+                  className='danger-button rounded-md px-3 py-[3px]'
+                  onClick={stop}
+                >
+                  削除
+                </button>
+              </div>
+              <div className='alert-border rounded-md border px-2 py-1'>
+                入力エラーの枠
+              </div>
+              <p className='alert-text text-xs'>入力エラーの文字</p>
+              <p className='alert-background rounded-md p-1 text-xs'>
+                注意書き
+              </p>
+              <p className='notification-background notification-text notification-border rounded-md border p-1 text-xs'>
+                説明やお知らせ
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -270,74 +238,12 @@ const TypeThemeColor = ({
   )
 }
 
-const NotificationColor = ({
-  typeName,
-  theme,
-  setTheme
-}: {
-  typeName: string
-  theme: Theme
-  setTheme: (theme: Theme) => void
-}) => {
-  const setNotification = (typeTheme: TypeTheme) => {
-    setTheme({
-      ...theme,
-      notification: typeTheme
-    })
-  }
-  const setText = (c: string) =>
-    setNotification({ ...theme.notification, text: c })
-  const setBackground = (c: string) =>
-    setNotification({ ...theme.notification, background: c })
-  const setBorder = (c: string) =>
-    setNotification({ ...theme.notification, border: c })
-  const setActive = (c: string) =>
-    setNotification({ ...theme.notification, active: c })
-
-  return (
-    <div className='my-4'>
-      <strong>{typeName}</strong>
-      <div className='mt-1 flex justify-center gap-4'>
-        <div>
-          文字:&nbsp;
-          <ColorPicker color={theme.notification.text} setColor={setText} />
-        </div>
-        <div>
-          背景:&nbsp;
-          <ColorPicker
-            color={theme.notification.background}
-            setColor={setBackground}
-          />
-        </div>
-        <div>
-          枠線:&nbsp;
-          <ColorPicker color={theme.notification.border} setColor={setBorder} />
-        </div>
-        <div>
-          アクティブ:&nbsp;
-          <ColorPicker color={theme.notification.active} setColor={setActive} />
-        </div>
-      </div>
-      <div className='mb-4 mt-2 flex justify-center'>
-        <div
-          className='p-2'
-          style={{
-            color: theme.notification.text,
-            backgroundColor: theme.notification.background,
-            borderColor: theme.notification.border
-          }}
-        >
-          お知らせや説明の文字色や背景色に使用されます。
-        </div>
-      </div>
-    </div>
-  )
-}
-
 const ColorPicker = ({
+  label,
   color,
   setColor
 }: {
+  label: string
   color: string
   setColor: (c: string) => void
 }) => {
@@ -351,6 +257,7 @@ const ColorPicker = ({
       <button
         className='base-border border bg-white p-0.5'
         onClick={handleOpen}
+        aria-label={`${label}を選ぶ`}
       >
         <p className='h-3 w-6' style={{ backgroundColor: color }}></p>
       </button>

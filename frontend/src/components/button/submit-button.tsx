@@ -9,7 +9,7 @@ export default function SubmitButton({ label, disabled }: Props) {
       type='submit'
       value={label}
       disabled={disabled}
-      className={`primary-button rounded-sm border px-4 py-1`}
+      className={`primary-button rounded-md px-4 py-[5px]`}
     />
   )
 }

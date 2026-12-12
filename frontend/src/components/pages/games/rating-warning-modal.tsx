@@ -40,7 +40,7 @@ const RatingWarningModal = () => {
           <div>
             <p>
               この村は年齢制限が{' '}
-              <span className='danger-text text-lg'>
+              <span className='alert-text text-lg'>
                 <strong>{rating.name}</strong>
               </span>{' '}
               に設定されており、

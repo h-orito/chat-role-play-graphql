@@ -72,9 +72,7 @@ export default function CreateParticipantGroup({
     <div className='max-h-full w-full p-4'>
       <div className='mb-4'>
         {alreadyExists ? (
-          <p className='danger-text'>
-            既にこのメンバーのグループは作成済みです
-          </p>
+          <p className='alert-text'>既にこのメンバーのグループは作成済みです</p>
         ) : (
           <p>グループに含めるメンバーを選択してください</p>
         )}

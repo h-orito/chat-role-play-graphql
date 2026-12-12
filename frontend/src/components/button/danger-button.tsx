@@ -14,7 +14,7 @@ export default function DangerButton({
   return (
     <button
       type='button'
-      className={`${className ?? ''} danger-button rounded-sm border px-4 py-1`}
+      className={`${className ?? ''} danger-button rounded-md px-4 py-[5px]`}
       onClick={() => click()}
       disabled={disabled}
     >

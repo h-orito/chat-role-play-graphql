@@ -23,7 +23,7 @@ export default function Participants({ className, participants }: Props) {
           target='_blank'
           rel='noreferrer'
           key={participant.id}
-          className='base-border flex rounded-md border p-4 hover:bg-gray-100'
+          className='base-border base-hover flex rounded-md border p-4'
         >
           <div>
             <Image

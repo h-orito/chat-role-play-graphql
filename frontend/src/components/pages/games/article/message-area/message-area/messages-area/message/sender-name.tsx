@@ -11,7 +11,7 @@ type Props = {
 export const SenderName = ({ message, preview }: Props) => {
   const game = useGameValue()
   const name = (
-    <p className='primary-hover-text text-xs'>
+    <p className='link-hover text-xs'>
       ENo.{message.sender!.entryNumber}&nbsp;
       {message.sender!.name}
     </p>

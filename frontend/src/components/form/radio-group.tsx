@@ -24,12 +24,12 @@ export default function RadioGroup<T extends string>({
       {candidates.map((candidate, index) => {
         const roundClass =
           index === 0
-            ? 'rounded-l-sm border-l'
+            ? 'rounded-l-md border-l'
             : index === candidates.length - 1
-            ? 'rounded-r-sm border-r'
+            ? 'rounded-r-md border-r'
             : 'border'
         const checkedClass =
-          selected === candidate.value ? 'primary-active' : ''
+          selected === candidate.value ? 'accent-selected' : ''
         return (
           <div className='' key={candidate.value}>
             <input
@@ -45,7 +45,7 @@ export default function RadioGroup<T extends string>({
               disabled={disabled}
             />
             <label
-              className={`primary-border cursor-pointer border-y px-2 py-1 ${checkedClass} ${roundClass} ${className}`}
+              className={`accent-border cursor-pointer border-y px-2 py-1 ${checkedClass} ${roundClass} ${className}`}
               htmlFor={`${nameWithId}_${index}`}
             >
               {candidate.label}

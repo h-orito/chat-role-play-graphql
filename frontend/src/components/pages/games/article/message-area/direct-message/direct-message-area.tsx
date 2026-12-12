@@ -215,7 +215,7 @@ const DirectMessageGroupMembers = (
       </p>
       {canModify && (
         <button
-          className='primary-hover-background ml-auto pl-4'
+          className='base-hover ml-auto rounded-md pl-4'
           onClick={modifyGroupModal.open}
         >
           <PencilIcon className='mr-1 size-4' />

@@ -217,7 +217,7 @@ const DescriptionPreview = (props: PreviewProps) => {
   }
   return (
     <Portal target={`#${previewAreaId}`}>
-      <div className='primary-border m-4 rounded-md border p-2'>
+      <div className='accent-border m-4 rounded-md border p-2'>
         <p className='text-xs'>
           以下の内容で発言してよろしいですか？（まだ発言されていません）
         </p>
