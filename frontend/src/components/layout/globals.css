@@ -80,7 +80,8 @@ body {
 .accent-border {
   border-color: var(--crp-accent-color);
 }
-.accent-selected {
+.accent-selected,
+.accent-selected:hover:not(:disabled) {
   color: var(--crp-accent-text);
   background-color: var(--crp-accent-background);
 }
@@ -155,7 +156,4 @@ body {
 }
 .notification-border {
   border-color: var(--crp-notification-border);
-}
-.accent-selected:hover {
-  background-color: var(--crp-accent-background);
 }
