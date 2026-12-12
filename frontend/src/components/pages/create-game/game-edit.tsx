@@ -104,7 +104,7 @@ export default function GameEdit(props: Props) {
       <div className='p-4'>
         <div className='flex justify-center'>
           <p className='notification-background notification-text my-2 p-4 text-xs'>
-            <span className='text-red-500'>*&nbsp;</span>
+            <span className='alert-text'>*&nbsp;</span>
             がついている項目は必須です。
             <br />
             また、キャラチップ設定以外は作成後に変更することができます。
@@ -626,7 +626,7 @@ const FormLabel = ({ label, required = false, children }: FormLabelProps) => {
   }
   return (
     <label className='block text-sm font-bold'>
-      {required && <span className='text-red-500'>*&nbsp;</span>}
+      {required && <span className='alert-text'>*&nbsp;</span>}
       {label}
       {children && (
         <>

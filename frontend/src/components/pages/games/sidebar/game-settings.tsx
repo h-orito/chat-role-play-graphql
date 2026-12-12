@@ -121,7 +121,7 @@ export default function GameSettings({ close }: GameSettingsProps) {
     <div>
       <table className='base-border table-auto border'>
         <thead>
-          <tr className='primary-background'>
+          <tr className='heading'>
             <th className='base-border border p-2 text-left'>項目</th>
             <th className='base-border border p-2'>設定</th>
           </tr>

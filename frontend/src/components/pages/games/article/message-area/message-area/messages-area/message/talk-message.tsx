@@ -61,11 +61,11 @@ export default memo(function TalkMessage({
         )}
         {message.sender && (
           <div className='flex text-xs'>
-            <p className='secondary-text'>#{message.content.number}</p>
+            <p className='muted-text'>#{message.content.number}</p>
             &nbsp;
             <SenderName message={message} preview={preview} />
             <ReceiverName message={message} preview={preview} />
-            <p className='secondary-text ml-auto'>
+            <p className='muted-text ml-auto'>
               {iso2display(message.time.sendAt)}
             </p>
           </div>
@@ -124,7 +124,7 @@ const ReceiverName = ({
   const game = useGameValue()
   if (!message.receiver || message.content.type !== 'Secret') return <></>
   const name = (
-    <p className='primary-hover-text'>
+    <p className='link-hover'>
       ENo.{message.receiver!.entryNumber}&nbsp;
       {message.receiver!.name}
     </p>
@@ -239,14 +239,14 @@ const ReplyButton = ({
         onClick={() => handleReply(message)}
         disabled={isDisabled}
       >
-        <ChatBubbleOvalLeftEllipsisIcon className='secondary-text h-4' />
+        <ChatBubbleOvalLeftEllipsisIcon className='muted-text h-4' />
       </button>
       {message.reactions.replyCount > 0 && (
         <button
           className='pr-2 hover:font-bold'
           onClick={() => toggleReplies()}
         >
-          <p className='secondary-text ml-1 self-center'>
+          <p className='muted-text ml-1 self-center'>
             {message.reactions.replyCount}
           </p>
         </button>

@@ -276,7 +276,7 @@ const TalkType = ({
       <div className='notification-background notification-text mt-2 rounded-sm p-2 text-xs'>
         <p>{talkTypeDescription}</p>
         {shouldMonologueReplyWarning && (
-          <p className='danger-text'>
+          <p className='alert-text'>
             独り言に独り言以外で返信すると、他の人も返信元の独り言を参照することができるためご注意ください。
           </p>
         )}
@@ -317,7 +317,7 @@ const Receiver = ({ talkType, receiver, setReceiver }: ReceiverProps) => {
         選択
       </PrimaryButton>
       {talkType === MessageType.Secret && myself.id === receiver?.id && (
-        <p className='danger-text text-xs'>
+        <p className='alert-text text-xs'>
           自分に対して秘話を送信することはできません。
         </p>
       )}

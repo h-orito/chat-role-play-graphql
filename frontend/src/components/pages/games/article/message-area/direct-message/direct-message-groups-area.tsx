@@ -99,7 +99,7 @@ export default function DirectMessageGroupsArea({ className }: Props) {
       {groups.map((group: GameParticipantGroup) => (
         <div key={group.id} className='base-border border-t p-4 last:border-b'>
           <button onClick={() => openDirectMessageModal(group)}>
-            <p className='primary-hover-text'>{group.name}</p>
+            <p className='link-hover'>{group.name}</p>
           </button>
         </div>
       ))}

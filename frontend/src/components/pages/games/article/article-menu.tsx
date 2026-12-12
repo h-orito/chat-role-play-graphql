@@ -87,7 +87,7 @@ const MenuButton = ({
   children
 }: ButtonProps) => {
   const borderClass = isActive
-    ? `box-border ${isFooter ? '' : 'border-b-2'} primary-border`
+    ? `box-border ${isFooter ? '' : 'border-b-2'} accent-border`
     : ''
   return (
     <div className={`flex-1 text-center ${borderClass}`}>

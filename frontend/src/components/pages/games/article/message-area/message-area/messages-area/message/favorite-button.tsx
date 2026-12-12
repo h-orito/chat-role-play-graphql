@@ -86,8 +86,8 @@ export default function FavoriteButton({ message }: Props) {
   const starClass = isFav
     ? 'text-yellow-500'
     : canFav
-    ? 'hover:text-yellow-500 secondary-text'
-    : 'secondary-text'
+    ? 'hover:text-yellow-500 muted-text'
+    : 'muted-text'
 
   const [isOpenFavoritesModal, setIsOpenFavoritesModal] = useState(false)
   const toggleFavoritesModal = () =>
@@ -114,7 +114,7 @@ export default function FavoriteButton({ message }: Props) {
           className='pr-2 hover:font-bold'
           onClick={() => setIsOpenFavoritesModal(true)}
         >
-          <p className='secondary-text ml-1 self-center'>{favCount}</p>
+          <p className='muted-text ml-1 self-center'>{favCount}</p>
         </button>
       )}
       {isOpenFavoritesModal && (

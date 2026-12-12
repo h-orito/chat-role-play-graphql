@@ -236,7 +236,11 @@ const ThemeCSS = () => {
   }
 
   const css = convertThemeToCSS(theme)
-  return <style jsx>{css}</style>
+  return (
+    <style jsx global>
+      {css}
+    </style>
+  )
 }
 
 const LeaveButton = () => {
@@ -275,12 +279,12 @@ const LeaveButton = () => {
 const ParticipantName = ({ profile }: { profile: GameParticipantProfile }) => {
   return (
     <p className='text-lg font-bold'>
-      <span className='secondary-text text-sm font-normal'>
+      <span className='muted-text text-sm font-normal'>
         ENo{profile.entryNumber}.&nbsp;
       </span>
       {profile.name}
       {profile.isGone ? (
-        <span className='secondary-text text-sm font-normal'>（退出済み）</span>
+        <span className='muted-text text-sm font-normal'>（退出済み）</span>
       ) : (
         ''
       )}
@@ -297,9 +301,7 @@ const PlayerName = ({ profile }: { profile: GameParticipantProfile }) => {
   if (!shouldShowPlayer) return <></>
 
   return (
-    <p className='secondary-text text-xs font-normal'>
-      PL: {profile.playerName}
-    </p>
+    <p className='muted-text text-xs font-normal'>PL: {profile.playerName}</p>
   )
 }
 
