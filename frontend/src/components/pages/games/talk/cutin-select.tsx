@@ -3,8 +3,12 @@ import PrimaryButton from '@/components/button/primary-button'
 import DangerButton from '@/components/button/danger-button'
 import { iso2display } from '@/components/util/datetime/datetime'
 import { MessageCutinQuota } from '@/lib/generated/graphql'
+import {
+  CUTIN_SOURCE_MAX_MBYTE,
+  convertCutinImage
+} from './cutin-image-convert'
 
-// サーバー側の上限 (MessageCutinMaxBytes) と同じ
+// 変換後のファイルサイズ上限。サーバー側の上限 (MessageCutinMaxBytes) と同じ
 export const CUTIN_MAX_KBYTE = 500
 
 const allowImageTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
@@ -39,6 +43,7 @@ export default function CutinSelect({
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null!)
   const [errorMessage, setErrorMessage] = useState('')
+  const [converting, setConverting] = useState(false)
   const isUsedUp = quota != null && quota.remaining <= 0
 
   const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -52,28 +57,43 @@ export default function CutinSelect({
       setErrorMessage('png, jpeg, gif, webp のファイルを選択してください')
       return
     }
-    if (file.size > CUTIN_MAX_KBYTE * 1024) {
+    if (file.size > CUTIN_SOURCE_MAX_MBYTE * 1024 * 1024) {
       setErrorMessage(
-        `${CUTIN_MAX_KBYTE}KB以下のファイルを選択してください（${Math.ceil(
-          file.size / 1024
-        )}KB）`
+        `${CUTIN_SOURCE_MAX_MBYTE}MB以下のファイルを選択してください`
       )
       return
     }
-    const url = URL.createObjectURL(file)
+    const sourceUrl = URL.createObjectURL(file)
     try {
-      const { w, h } = await loadImageSize(url)
+      const { w, h } = await loadImageSize(sourceUrl)
       if (w <= h) {
-        URL.revokeObjectURL(url)
         setErrorMessage('横長の画像を選択してください')
         return
       }
     } catch {
-      URL.revokeObjectURL(url)
       setErrorMessage('画像を読み込めませんでした')
       return
+    } finally {
+      URL.revokeObjectURL(sourceUrl)
     }
-    setCutin({ file, url })
+    setConverting(true)
+    try {
+      const converted = await convertCutinImage(file, CUTIN_MAX_KBYTE * 1024)
+      if (converted == null) {
+        setErrorMessage(
+          `${CUTIN_MAX_KBYTE}KB以下に縮小できませんでした。別の画像を選択してください`
+        )
+        return
+      }
+      setCutin({
+        file: converted.file,
+        url: URL.createObjectURL(converted.file)
+      })
+    } catch {
+      setErrorMessage('画像を変換できませんでした')
+    } finally {
+      setConverting(false)
+    }
   }
 
   if (disabledReason != null) {
@@ -106,9 +126,13 @@ export default function CutinSelect({
         <PrimaryButton
           className='text-xs'
           click={() => inputRef.current.click()}
-          disabled={disabled || isUsedUp}
+          disabled={disabled || isUsedUp || converting}
         >
-          {cutin ? '画像を変更' : 'カットイン画像を選択'}
+          {converting
+            ? '変換中...'
+            : cutin
+            ? '画像を変更'
+            : 'カットイン画像を選択'}
         </PrimaryButton>
         {cutin && (
           <DangerButton
@@ -124,7 +148,8 @@ export default function CutinSelect({
         )}
       </div>
       <p className='muted-text mt-1 text-xs'>
-        横長の画像のみ・{CUTIN_MAX_KBYTE}KBまで
+        横長の画像のみ（WebP に変換し{CUTIN_MAX_KBYTE}KB以内に縮小します）
+        {cutin && `・変換後 ${Math.ceil(cutin.file.size / 1024)}KB`}
         {quota && `／24時間であと${quota.remaining}枚（${quota.limit}枚まで）`}
       </p>
       {isUsedUp && quota?.nextAvailableAt && (
