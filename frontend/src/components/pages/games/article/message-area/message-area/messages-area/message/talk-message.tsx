@@ -25,6 +25,7 @@ import {
 import Link from 'next/link'
 import { base64ToId } from '@/components/graphql/convert'
 import { SenderName } from './sender-name'
+import { useUserPagingSettings } from '@/components/pages/games/user-settings'
 
 type MessageProps = {
   message: Message
@@ -55,6 +56,8 @@ export default memo(function TalkMessage({
       ? 'talk-secret'
       : ''
   const imageSizeRatio = useUserDisplaySettingsValue().iconSizeRatio ?? 1
+  // 降順表示では下から上へ読むため、カットインを本文の下に置いて昇順と読む順序を揃える
+  const [{ isDesc }] = useUserPagingSettings()
 
   return (
     <div>
@@ -73,7 +76,7 @@ export default memo(function TalkMessage({
             </p>
           </div>
         )}
-        <Cutin message={message} previewUrl={cutinPreviewUrl} />
+        {!isDesc && <Cutin message={message} previewUrl={cutinPreviewUrl} />}
         <div className='flex'>
           <div>
             <SenderIcon
@@ -112,6 +115,7 @@ export default memo(function TalkMessage({
             </div>
           </div>
         </div>
+        {isDesc && <Cutin message={message} previewUrl={cutinPreviewUrl} />}
       </div>
       {showReplies && <Replies replies={replies} handleReply={handleReply} />}
     </div>
