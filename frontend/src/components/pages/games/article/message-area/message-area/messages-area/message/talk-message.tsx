@@ -118,7 +118,8 @@ export default memo(function TalkMessage({
   )
 })
 
-// カットイン画像は発言欄の横幅いっぱいに、アイコン・本文とは別の段に表示する
+// カットイン画像は発言欄の横幅いっぱいに、アイコン・本文とは別の段に表示する。
+// 元画像より大きくは引き伸ばさない (PC など広い画面ではぼやけて場所を取りすぎるため中央寄せにする)
 const Cutin = ({
   message,
   previewUrl
@@ -131,7 +132,8 @@ const Cutin = ({
   return (
     <div className='-mx-4 my-2'>
       <img
-        className='block h-auto w-full'
+        className='mx-auto block h-auto w-full'
+        style={{ maxWidth: `${message.cutin.width}px` }}
         src={url}
         width={message.cutin.width}
         height={message.cutin.height}

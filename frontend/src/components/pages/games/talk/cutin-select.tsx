@@ -90,7 +90,7 @@ export default function CutinSelect({
       <p className='text-xs font-bold'>カットイン</p>
       {cutin && (
         <img
-          className='mb-1 w-full rounded-sm'
+          className='mb-1 w-full max-w-md rounded-sm'
           src={cutin.url}
           alt='カットイン画像'
         />
