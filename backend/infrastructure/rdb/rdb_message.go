@@ -30,7 +30,7 @@ type Message struct {
 	UpdatedAt                 time.Time
 }
 
-func (m Message) ToModel(favParticipantIDs []uint32) *model.Message {
+func (m Message) ToModel(favParticipantIDs []uint32, cutin *MessageCutin) *model.Message {
 	var sender *model.MessageSender
 	if m.SenderGameParticipantID != nil {
 		sender = &model.MessageSender{
@@ -55,8 +55,13 @@ func (m Message) ToModel(favParticipantIDs []uint32) *model.Message {
 			GameParticipantID: *m.ReplyToGameParticipantID,
 		}
 	}
+	var mc *model.MessageCutin
+	if cutin != nil {
+		mc = cutin.ToModel()
+	}
 	return &model.Message{
 		ID:           m.ID,
+		Cutin:        mc,
 		GamePeriodID: m.GamePeriodID,
 		Type:         *model.MessageTypeValueOf(m.MessageTypeCode),
 		Sender:       sender,
@@ -188,4 +193,24 @@ type GameParticipantGroupMember struct {
 	GameParticipantID      uint32
 	CreatedAt              time.Time
 	UpdatedAt              time.Time
+}
+
+type MessageCutin struct {
+	ID                uint64
+	GameID            uint32
+	MessageID         uint64
+	GameParticipantID uint32
+	CutinImageURL     string
+	Width             uint32
+	Height            uint32
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
+func (c MessageCutin) ToModel() *model.MessageCutin {
+	return &model.MessageCutin{
+		ImageURL: c.CutinImageURL,
+		Width:    c.Width,
+		Height:   c.Height,
+	}
 }

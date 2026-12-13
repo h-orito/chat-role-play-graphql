@@ -18,6 +18,11 @@ type MessageDomainService interface {
 		myself *model.GameParticipant,
 		message model.Message,
 	) error
+	AssertRegisterMessageCutin(
+		myself model.GameParticipant,
+		messageType model.MessageType,
+		quota model.MessageCutinQuota,
+	) error
 	AssertRegisterDirectMessage(
 		game model.Game,
 		player model.Player,
@@ -102,6 +107,29 @@ func (s *messageDomainService) AssertRegisterMessage(
 	}
 	if myself == nil {
 		return fmt.Errorf("not participating in this game")
+	}
+	return nil
+}
+
+// AssertRegisterMessageCutin はカットイン付きの発言を登録できるか判定する。
+// 通常発言だけで使え、キャラチップで参加している参加者は使えない。回数は参加者ごとに制限する。
+func (s *messageDomainService) AssertRegisterMessageCutin(
+	myself model.GameParticipant,
+	messageType model.MessageType,
+	quota model.MessageCutinQuota,
+) error {
+	if messageType != model.MessageTypeTalkNormal {
+		return model.NewErrBusiness("カットインは通常発言でのみ使えます")
+	}
+	if myself.CharaID != nil {
+		return model.NewErrBusiness("キャラチップで参加している場合はカットインを使えません")
+	}
+	if quota.Remaining == 0 {
+		return model.NewErrBusiness(fmt.Sprintf(
+			"カットインは%d時間に%d枚までです",
+			int(model.MessageCutinWindow.Hours()),
+			model.MessageCutinLimitPerWindow,
+		))
 	}
 	return nil
 }

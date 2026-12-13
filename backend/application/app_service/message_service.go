@@ -4,6 +4,7 @@ import (
 	"chat-role-play/domain/dom_service"
 	"chat-role-play/domain/model"
 	"context"
+	"time"
 )
 
 type MessageService interface {
@@ -14,6 +15,7 @@ type MessageService interface {
 	FindThreadMessages(ctx context.Context, gameID uint32, messageID uint64, myself *model.GameParticipant) ([]model.Message, error)
 	FindMessageFavoriteGameParticipants(ctx context.Context, gameID uint32, messageID uint64) (model.GameParticipants, error)
 	RegisterMessage(ctx context.Context, game model.Game, message model.Message) error
+	FindMessageCutinQuota(ctx context.Context, gameParticipantID uint32) (model.MessageCutinQuota, error)
 	RegisterMessageFavorite(ctx context.Context, gameID uint32, messageID uint64, gameParticipantID uint32) error
 	DeleteMessageFavorite(ctx context.Context, gameID uint32, messageID uint64, gameParticipantID uint32) error
 	// participant group
@@ -90,6 +92,15 @@ func (s *messageService) RegisterMessage(ctx context.Context, game model.Game, m
 		return err
 	}
 	return s.notifyService.NotifyMessage(ctx, game, message)
+}
+
+// FindMessageCutinQuota implements MessageService.
+func (s *messageService) FindMessageCutinQuota(ctx context.Context, gameParticipantID uint32) (model.MessageCutinQuota, error) {
+	usedAts, err := s.messageRepository.FindMessageCutinUsedAtsSince(ctx, gameParticipantID, time.Now().Add(-model.MessageCutinWindow))
+	if err != nil {
+		return model.MessageCutinQuota{}, err
+	}
+	return model.NewMessageCutinQuota(usedAts), nil
 }
 
 // RegisterMessageFavorite implements MessageService.

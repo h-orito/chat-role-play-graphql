@@ -61,8 +61,21 @@ func MapToMessage(m *model.Message) *gqlmodel.Message {
 			ParticipantID: intIdToBase64(m.ReplyTo.GameParticipantID, "GameParticipant"),
 		}
 	}
+	var cutin *gqlmodel.MessageCutin
+	if m.Cutin != nil {
+		var url *string
+		if m.Cutin.ImageURL != "" {
+			url = &m.Cutin.ImageURL
+		}
+		cutin = &gqlmodel.MessageCutin{
+			URL:    url,
+			Width:  int(m.Cutin.Width),
+			Height: int(m.Cutin.Height),
+		}
+	}
 	return &gqlmodel.Message{
-		ID: int64IdToBase64(m.ID, "Message"),
+		ID:    int64IdToBase64(m.ID, "Message"),
+		Cutin: cutin,
 		Content: &gqlmodel.MessageContent{
 			Type:              gqlmodel.MessageType(m.Type.String()),
 			Number:            int(m.Content.Number),

@@ -1,0 +1,7 @@
+query MyMessageCutinQuota($gameId: ID!) {
+  myMessageCutinQuota(gameId: $gameId) {
+    remaining
+    limit
+    nextAvailableAt
+  }
+}

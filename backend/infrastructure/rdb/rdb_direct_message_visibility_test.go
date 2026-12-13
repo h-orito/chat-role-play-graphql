@@ -74,6 +74,7 @@ func TestFindDirectMessagesByGroupMember(t *testing.T) {
 			dom_service.NewMessageDomainService(gmDomainService),
 			gmDomainService,
 			nil,
+			nil,
 		)
 		query := model.DirectMessagesQuery{
 			GameParticipantGroupID: &group.ID,

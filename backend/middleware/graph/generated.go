@@ -288,6 +288,7 @@ type ComplexityRoot struct {
 
 	Message struct {
 		Content   func(childComplexity int) int
+		Cutin     func(childComplexity int) int
 		ID        func(childComplexity int) int
 		Reactions func(childComplexity int) int
 		Receiver  func(childComplexity int) int
@@ -301,6 +302,18 @@ type ComplexityRoot struct {
 		Number            func(childComplexity int) int
 		Text              func(childComplexity int) int
 		Type              func(childComplexity int) int
+	}
+
+	MessageCutin struct {
+		Height func(childComplexity int) int
+		URL    func(childComplexity int) int
+		Width  func(childComplexity int) int
+	}
+
+	MessageCutinQuota struct {
+		Limit           func(childComplexity int) int
+		NextAvailableAt func(childComplexity int) int
+		Remaining       func(childComplexity int) int
 	}
 
 	MessageNotificationCondition struct {
@@ -442,6 +455,7 @@ type ComplexityRoot struct {
 		Messages                              func(childComplexity int, gameID string, query gqlmodel.MessagesQuery) int
 		MessagesLatestUnixTimeMilli           func(childComplexity int, gameID string, query gqlmodel.MessagesQuery) int
 		MyGameParticipant                     func(childComplexity int, gameID string) int
+		MyMessageCutinQuota                   func(childComplexity int, gameID string) int
 		MyPlayer                              func(childComplexity int) int
 		Player                                func(childComplexity int, id string) int
 		Players                               func(childComplexity int, query gqlmodel.PlayersQuery) int
@@ -654,6 +668,7 @@ type QueryResolver interface {
 	Player(ctx context.Context, id string) (*gqlmodel.Player, error)
 	MyPlayer(ctx context.Context) (*gqlmodel.Player, error)
 	Messages(ctx context.Context, gameID string, query gqlmodel.MessagesQuery) (*gqlmodel.Messages, error)
+	MyMessageCutinQuota(ctx context.Context, gameID string) (*gqlmodel.MessageCutinQuota, error)
 	MessagesLatestUnixTimeMilli(ctx context.Context, gameID string, query gqlmodel.MessagesQuery) (uint64, error)
 	Message(ctx context.Context, gameID string, messageID string) (*gqlmodel.Message, error)
 	MessageReplies(ctx context.Context, gameID string, messageID string) ([]*gqlmodel.Message, error)
@@ -1586,6 +1601,13 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.Message.Content(childComplexity), true
 
+	case "Message.cutin":
+		if e.complexity.Message.Cutin == nil {
+			break
+		}
+
+		return e.complexity.Message.Cutin(childComplexity), true
+
 	case "Message.id":
 		if e.complexity.Message.ID == nil {
 			break
@@ -1655,6 +1677,48 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 		}
 
 		return e.complexity.MessageContent.Type(childComplexity), true
+
+	case "MessageCutin.height":
+		if e.complexity.MessageCutin.Height == nil {
+			break
+		}
+
+		return e.complexity.MessageCutin.Height(childComplexity), true
+
+	case "MessageCutin.url":
+		if e.complexity.MessageCutin.URL == nil {
+			break
+		}
+
+		return e.complexity.MessageCutin.URL(childComplexity), true
+
+	case "MessageCutin.width":
+		if e.complexity.MessageCutin.Width == nil {
+			break
+		}
+
+		return e.complexity.MessageCutin.Width(childComplexity), true
+
+	case "MessageCutinQuota.limit":
+		if e.complexity.MessageCutinQuota.Limit == nil {
+			break
+		}
+
+		return e.complexity.MessageCutinQuota.Limit(childComplexity), true
+
+	case "MessageCutinQuota.nextAvailableAt":
+		if e.complexity.MessageCutinQuota.NextAvailableAt == nil {
+			break
+		}
+
+		return e.complexity.MessageCutinQuota.NextAvailableAt(childComplexity), true
+
+	case "MessageCutinQuota.remaining":
+		if e.complexity.MessageCutinQuota.Remaining == nil {
+			break
+		}
+
+		return e.complexity.MessageCutinQuota.Remaining(childComplexity), true
 
 	case "MessageNotificationCondition.directMessage":
 		if e.complexity.MessageNotificationCondition.DirectMessage == nil {
@@ -2675,6 +2739,18 @@ func (e *executableSchema) Complexity(typeName, field string, childComplexity in
 
 		return e.complexity.Query.MyGameParticipant(childComplexity, args["gameId"].(string)), true
 
+	case "Query.myMessageCutinQuota":
+		if e.complexity.Query.MyMessageCutinQuota == nil {
+			break
+		}
+
+		args, err := ec.field_Query_myMessageCutinQuota_args(context.TODO(), rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.MyMessageCutinQuota(childComplexity, args["gameId"].(string)), true
+
 	case "Query.myPlayer":
 		if e.complexity.Query.MyPlayer == nil {
 			break
@@ -3409,6 +3485,23 @@ type Message {
   receiver: MessageReceiver
   replyTo: MessageRecipient
   reactions: MessageReactions!
+  cutin: MessageCutin
+}
+
+# 発言と一緒に表示するカットイン画像（通常発言のみ）
+type MessageCutin {
+  # 登録前のプレビュー (registerMessageDryRun) では null
+  url: String
+  width: Int!
+  height: Int!
+}
+
+# カットインを使える残り枚数（直近 24 時間、参加ゲームごと）
+type MessageCutinQuota {
+  remaining: Int!
+  limit: Int!
+  # 残りが 0 のとき、次に使えるようになる日時
+  nextAvailableAt: DateTime
 }
 
 type MessageContent {
@@ -3513,6 +3606,7 @@ type Query {
   player(id: ID!): Player
   myPlayer: Player
   messages(gameId: ID!, query: MessagesQuery!): Messages!
+  myMessageCutinQuota(gameId: ID!): MessageCutinQuota
   messagesLatestUnixTimeMilli(gameId: ID!, query: MessagesQuery!): Long!
   message(gameId: ID!, messageId: ID!): Message
   messageReplies(gameId: ID!, messageId: ID!): [Message!]!
@@ -4126,6 +4220,7 @@ input NewMessage {
   replyToMessageId: ID
   text: String!
   isConvertDisabled: Boolean!
+  cutinImageFile: Upload
 }
 
 type RegisterMessageDryRunPayload {
@@ -6494,6 +6589,38 @@ func (ec *executionContext) field_Query_myGameParticipant_args(ctx context.Conte
 	return args, nil
 }
 func (ec *executionContext) field_Query_myGameParticipant_argsGameID(
+	ctx context.Context,
+	rawArgs map[string]interface{},
+) (string, error) {
+	// We won't call the directive if the argument is null.
+	// Set call_argument_directives_with_null to true to call directives
+	// even if the argument is null.
+	_, ok := rawArgs["gameId"]
+	if !ok {
+		var zeroVal string
+		return zeroVal, nil
+	}
+
+	ctx = graphql.WithPathContext(ctx, graphql.NewPathWithField("gameId"))
+	if tmp, ok := rawArgs["gameId"]; ok {
+		return ec.unmarshalNID2string(ctx, tmp)
+	}
+
+	var zeroVal string
+	return zeroVal, nil
+}
+
+func (ec *executionContext) field_Query_myMessageCutinQuota_args(ctx context.Context, rawArgs map[string]interface{}) (map[string]interface{}, error) {
+	var err error
+	args := map[string]interface{}{}
+	arg0, err := ec.field_Query_myMessageCutinQuota_argsGameID(ctx, rawArgs)
+	if err != nil {
+		return nil, err
+	}
+	args["gameId"] = arg0
+	return args, nil
+}
+func (ec *executionContext) field_Query_myMessageCutinQuota_argsGameID(
 	ctx context.Context,
 	rawArgs map[string]interface{},
 ) (string, error) {
@@ -12947,6 +13074,55 @@ func (ec *executionContext) fieldContext_Message_reactions(_ context.Context, fi
 	return fc, nil
 }
 
+func (ec *executionContext) _Message_cutin(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Message) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Message_cutin(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Cutin, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*gqlmodel.MessageCutin)
+	fc.Result = res
+	return ec.marshalOMessageCutin2ᚖchatᚑroleᚑplayᚋmiddlewareᚋgraphᚋgqlmodelᚐMessageCutin(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Message_cutin(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Message",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "url":
+				return ec.fieldContext_MessageCutin_url(ctx, field)
+			case "width":
+				return ec.fieldContext_MessageCutin_width(ctx, field)
+			case "height":
+				return ec.fieldContext_MessageCutin_height(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type MessageCutin", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _MessageContent_type(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.MessageContent) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_MessageContent_type(ctx, field)
 	if err != nil {
@@ -13118,6 +13294,264 @@ func (ec *executionContext) fieldContext_MessageContent_isConvertDisabled(_ cont
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _MessageCutin_url(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.MessageCutin) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_MessageCutin_url(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.URL, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*string)
+	fc.Result = res
+	return ec.marshalOString2ᚖstring(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_MessageCutin_url(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MessageCutin",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _MessageCutin_width(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.MessageCutin) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_MessageCutin_width(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Width, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_MessageCutin_width(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MessageCutin",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _MessageCutin_height(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.MessageCutin) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_MessageCutin_height(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Height, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_MessageCutin_height(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MessageCutin",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _MessageCutinQuota_remaining(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.MessageCutinQuota) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_MessageCutinQuota_remaining(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Remaining, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_MessageCutinQuota_remaining(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MessageCutinQuota",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _MessageCutinQuota_limit(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.MessageCutinQuota) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_MessageCutinQuota_limit(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.Limit, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		if !graphql.HasFieldError(ctx, fc) {
+			ec.Errorf(ctx, "must not be null")
+		}
+		return graphql.Null
+	}
+	res := resTmp.(int)
+	fc.Result = res
+	return ec.marshalNInt2int(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_MessageCutinQuota_limit(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MessageCutinQuota",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _MessageCutinQuota_nextAvailableAt(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.MessageCutinQuota) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_MessageCutinQuota_nextAvailableAt(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return obj.NextAvailableAt, nil
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*time.Time)
+	fc.Result = res
+	return ec.marshalODateTime2ᚖtimeᚐTime(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_MessageCutinQuota_nextAvailableAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "MessageCutinQuota",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type DateTime does not have child fields")
 		},
 	}
 	return fc, nil
@@ -13977,6 +14411,8 @@ func (ec *executionContext) fieldContext_Messages_list(_ context.Context, field 
 				return ec.fieldContext_Message_replyTo(ctx, field)
 			case "reactions":
 				return ec.fieldContext_Message_reactions(ctx, field)
+			case "cutin":
+				return ec.fieldContext_Message_cutin(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Message", field.Name)
 		},
@@ -19175,6 +19611,66 @@ func (ec *executionContext) fieldContext_Query_messages(ctx context.Context, fie
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_myMessageCutinQuota(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	fc, err := ec.fieldContext_Query_myMessageCutinQuota(ctx, field)
+	if err != nil {
+		return graphql.Null
+	}
+	ctx = graphql.WithFieldContext(ctx, fc)
+	defer func() {
+		if r := recover(); r != nil {
+			ec.Error(ctx, ec.Recover(ctx, r))
+			ret = graphql.Null
+		}
+	}()
+	resTmp, err := ec.ResolverMiddleware(ctx, func(rctx context.Context) (interface{}, error) {
+		ctx = rctx // use context from middleware stack in children
+		return ec.resolvers.Query().MyMessageCutinQuota(rctx, fc.Args["gameId"].(string))
+	})
+	if err != nil {
+		ec.Error(ctx, err)
+		return graphql.Null
+	}
+	if resTmp == nil {
+		return graphql.Null
+	}
+	res := resTmp.(*gqlmodel.MessageCutinQuota)
+	fc.Result = res
+	return ec.marshalOMessageCutinQuota2ᚖchatᚑroleᚑplayᚋmiddlewareᚋgraphᚋgqlmodelᚐMessageCutinQuota(ctx, field.Selections, res)
+}
+
+func (ec *executionContext) fieldContext_Query_myMessageCutinQuota(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "remaining":
+				return ec.fieldContext_MessageCutinQuota_remaining(ctx, field)
+			case "limit":
+				return ec.fieldContext_MessageCutinQuota_limit(ctx, field)
+			case "nextAvailableAt":
+				return ec.fieldContext_MessageCutinQuota_nextAvailableAt(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type MessageCutinQuota", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_myMessageCutinQuota_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query_messagesLatestUnixTimeMilli(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	fc, err := ec.fieldContext_Query_messagesLatestUnixTimeMilli(ctx, field)
 	if err != nil {
@@ -19280,6 +19776,8 @@ func (ec *executionContext) fieldContext_Query_message(ctx context.Context, fiel
 				return ec.fieldContext_Message_replyTo(ctx, field)
 			case "reactions":
 				return ec.fieldContext_Message_reactions(ctx, field)
+			case "cutin":
+				return ec.fieldContext_Message_cutin(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Message", field.Name)
 		},
@@ -19351,6 +19849,8 @@ func (ec *executionContext) fieldContext_Query_messageReplies(ctx context.Contex
 				return ec.fieldContext_Message_replyTo(ctx, field)
 			case "reactions":
 				return ec.fieldContext_Message_reactions(ctx, field)
+			case "cutin":
+				return ec.fieldContext_Message_cutin(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Message", field.Name)
 		},
@@ -19422,6 +19922,8 @@ func (ec *executionContext) fieldContext_Query_threadMessages(ctx context.Contex
 				return ec.fieldContext_Message_replyTo(ctx, field)
 			case "reactions":
 				return ec.fieldContext_Message_reactions(ctx, field)
+			case "cutin":
+				return ec.fieldContext_Message_cutin(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Message", field.Name)
 		},
@@ -20680,6 +21182,8 @@ func (ec *executionContext) fieldContext_RegisterMessageDryRunPayload_message(_ 
 				return ec.fieldContext_Message_replyTo(ctx, field)
 			case "reactions":
 				return ec.fieldContext_Message_reactions(ctx, field)
+			case "cutin":
+				return ec.fieldContext_Message_cutin(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type Message", field.Name)
 		},
@@ -24979,7 +25483,7 @@ func (ec *executionContext) unmarshalInputNewMessage(ctx context.Context, obj in
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"gameId", "type", "iconId", "name", "receiverParticipantId", "replyToMessageId", "text", "isConvertDisabled"}
+	fieldsInOrder := [...]string{"gameId", "type", "iconId", "name", "receiverParticipantId", "replyToMessageId", "text", "isConvertDisabled", "cutinImageFile"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -25042,6 +25546,13 @@ func (ec *executionContext) unmarshalInputNewMessage(ctx context.Context, obj in
 				return it, err
 			}
 			it.IsConvertDisabled = data
+		case "cutinImageFile":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("cutinImageFile"))
+			data, err := ec.unmarshalOUpload2ᚖgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚐUpload(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CutinImageFile = data
 		}
 	}
 
@@ -28492,6 +29003,8 @@ func (ec *executionContext) _Message(ctx context.Context, sel ast.SelectionSet, 
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "cutin":
+			out.Values[i] = ec._Message_cutin(ctx, field, obj)
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -28546,6 +29059,98 @@ func (ec *executionContext) _MessageContent(ctx context.Context, sel ast.Selecti
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var messageCutinImplementors = []string{"MessageCutin"}
+
+func (ec *executionContext) _MessageCutin(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.MessageCutin) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, messageCutinImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("MessageCutin")
+		case "url":
+			out.Values[i] = ec._MessageCutin_url(ctx, field, obj)
+		case "width":
+			out.Values[i] = ec._MessageCutin_width(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "height":
+			out.Values[i] = ec._MessageCutin_height(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var messageCutinQuotaImplementors = []string{"MessageCutinQuota"}
+
+func (ec *executionContext) _MessageCutinQuota(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.MessageCutinQuota) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, messageCutinQuotaImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("MessageCutinQuota")
+		case "remaining":
+			out.Values[i] = ec._MessageCutinQuota_remaining(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "limit":
+			out.Values[i] = ec._MessageCutinQuota_limit(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "nextAvailableAt":
+			out.Values[i] = ec._MessageCutinQuota_nextAvailableAt(ctx, field, obj)
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -29853,6 +30458,25 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "myMessageCutinQuota":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_myMessageCutinQuota(ctx, field)
 				return res
 			}
 
@@ -34349,6 +34973,20 @@ func (ec *executionContext) marshalOMessage2ᚖchatᚑroleᚑplayᚋmiddleware�
 		return graphql.Null
 	}
 	return ec._Message(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOMessageCutin2ᚖchatᚑroleᚑplayᚋmiddlewareᚋgraphᚋgqlmodelᚐMessageCutin(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.MessageCutin) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._MessageCutin(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOMessageCutinQuota2ᚖchatᚑroleᚑplayᚋmiddlewareᚋgraphᚋgqlmodelᚐMessageCutinQuota(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.MessageCutinQuota) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._MessageCutinQuota(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalOMessageReceiver2ᚖchatᚑroleᚑplayᚋmiddlewareᚋgraphᚋgqlmodelᚐMessageReceiver(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.MessageReceiver) graphql.Marshaler {

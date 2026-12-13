@@ -34,5 +34,10 @@ query MessageReplies($gameId: ID!, $messageId: ID!) {
       favoriteCount
       favoriteParticipantIds
     }
+    cutin {
+      url
+      width
+      height
+    }
   }
 }

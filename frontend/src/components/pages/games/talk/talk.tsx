@@ -3,13 +3,16 @@ import {
   GameParticipant,
   Message,
   MessageType,
+  MyMessageCutinQuotaDocument,
+  MyMessageCutinQuotaQuery,
+  MyMessageCutinQuotaQueryVariables,
   NewMessage,
   TalkDryRunDocument,
   TalkDryRunMutation,
   TalkDryRunMutationVariables
 } from '@/lib/generated/graphql'
-import { useMutation } from '@apollo/client'
-import React, { useCallback, useEffect, useState } from 'react'
+import { useMutation, useQuery } from '@apollo/client'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useModal } from '@/components/hooks/use-modal'
 import { Control, SubmitHandler, useForm } from 'react-hook-form'
 import InputTextarea from '@/components/form/input-textarea'
@@ -24,6 +27,7 @@ import { useGameValue, useIconsValue, useMyselfValue } from '../game-hook'
 import IconSelectButton from './icon-select-button'
 import TalkPreview from './talk-preview'
 import { useTalkPanel } from './use-talk-panel'
+import CutinSelect, { CutinImage } from './cutin-select'
 
 type Props = {
   handleCompleted: () => void
@@ -61,6 +65,37 @@ const Talk = (props: Props) => {
   // 装飾やランダム変換しない
   const [isConvertDisabled, setIsConvertDisabled] = useState(false)
 
+  // カットイン (通常発言のみ・キャラチップ参加では使えない)
+  const [cutin, setCutinState] = useState<CutinImage | null>(null)
+  const cutinUrlRef = useRef<string | null>(null)
+  const setCutin = useCallback((next: CutinImage | null) => {
+    if (cutinUrlRef.current != null && cutinUrlRef.current !== next?.url) {
+      URL.revokeObjectURL(cutinUrlRef.current)
+    }
+    cutinUrlRef.current = next?.url ?? null
+    setCutinState(next)
+  }, [])
+  useEffect(() => {
+    return () => {
+      if (cutinUrlRef.current != null) URL.revokeObjectURL(cutinUrlRef.current)
+    }
+  }, [])
+  const cutinDisabledReason: string | null =
+    myself.chara != null
+      ? 'キャラチップで参加している場合はカットインを使えません。'
+      : talkType !== MessageType.TalkNormal
+      ? 'カットインは通常発言でのみ使えます。'
+      : null
+  const { data: cutinQuotaData, refetch: refetchCutinQuota } = useQuery<
+    MyMessageCutinQuotaQuery,
+    MyMessageCutinQuotaQueryVariables
+  >(MyMessageCutinQuotaDocument, {
+    variables: { gameId: game.id },
+    skip: myself.chara != null,
+    fetchPolicy: 'network-only'
+  })
+  const cutinQuota = cutinQuotaData?.myMessageCutinQuota ?? null
+
   // アイコン候補
   const icons = useIconsValue()
   useEffect(() => {
@@ -75,10 +110,12 @@ const Talk = (props: Props) => {
     setValue('talkMessage', '')
     setIconId(icons[0].id)
     setIsConvertDisabled(false)
+    setCutin(null)
   }
 
   const handleTalkCompleted = () => {
     init()
+    if (myself.chara == null) refetchCutinQuota()
     props.handleCompleted()
   }
 
@@ -112,10 +149,20 @@ const Talk = (props: Props) => {
         receiverParticipantId: receiver?.id,
         replyToMessageId: replyToMessageId,
         text: data.talkMessage.trim(),
-        isConvertDisabled: isConvertDisabled
+        isConvertDisabled: isConvertDisabled,
+        cutinImageFile: cutinDisabledReason == null ? cutin?.file : undefined
       }
     },
-    [game.id, replyTarget, talkType, receiver, iconId, isConvertDisabled]
+    [
+      game.id,
+      replyTarget,
+      talkType,
+      receiver,
+      iconId,
+      isConvertDisabled,
+      cutin,
+      cutinDisabledReason
+    ]
   )
 
   // 発言プレビュー
@@ -125,14 +172,20 @@ const Talk = (props: Props) => {
   >(TalkDryRunDocument)
   const [dryRunMessage, setDryRunMessage] = useState<NewMessage | null>(null)
   const [preview, setPreview] = useState<Message | null>(null)
+  const [previewError, setPreviewError] = useState('')
   const onSubmitPreview: SubmitHandler<FormInput> = useCallback(
     async (data) => {
+      setPreviewError('')
       const mes = createNewMessage(data)
-      const { data: previewData } = await talkDryRun({
+      const { data: previewData, errors } = await talkDryRun({
         variables: {
           input: mes
         }
       })
+      if (errors != null && errors.length > 0) {
+        setPreviewError(errors[0].message)
+        return
+      }
       if (previewData?.registerMessageDryRun == null) return
       setPreview(previewData.registerMessageDryRun.message as Message)
       setDryRunMessage(mes)
@@ -183,12 +236,27 @@ const Talk = (props: Props) => {
             setIsConvertDisabled={setIsConvertDisabled}
           />
         </div>
+        <div className='mt-2'>
+          <CutinSelect
+            cutin={cutin}
+            setCutin={setCutin}
+            quota={cutinQuota}
+            disabledReason={cutinDisabledReason}
+            disabled={preview != null}
+          />
+        </div>
         <div className='mt-4 flex justify-end'>
           <SubmitButton label='プレビュー' disabled={!canSubmit} />
         </div>
+        {previewError && (
+          <p className='alert-text mt-1 text-right text-xs'>{previewError}</p>
+        )}
         {preview && (
           <TalkPreview
             preview={preview}
+            cutinPreviewUrl={
+              dryRunMessage?.cutinImageFile != null ? cutin?.url : undefined
+            }
             dryRunMessage={dryRunMessage}
             talkAreaId={props.talkAreaId}
             handleCompleted={handleTalkCompleted}

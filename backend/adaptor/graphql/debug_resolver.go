@@ -38,7 +38,7 @@ func (r *mutationResolver) registerDebugMessages(ctx context.Context, input gqlm
 				Text: "テストメッセージ" + strconv.Itoa(i),
 			},
 		}
-		if err := r.messageUsecase.RegisterMessage(ctx, gameID, *user, *m); err != nil {
+		if err := r.messageUsecase.RegisterMessage(ctx, gameID, *user, *m, nil); err != nil {
 			return nil, err
 		}
 	}

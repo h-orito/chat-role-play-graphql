@@ -36,6 +36,11 @@ query GameMessages($gameId: ID!, $query: MessagesQuery!) {
         favoriteCount
         favoriteParticipantIds
       }
+      cutin {
+        url
+        width
+        height
+      }
     }
     allPageCount
     hasPrePage

@@ -493,6 +493,21 @@ create table message_favorites (
     unique (message_id, game_participant_id)
 );
 
+create table message_cutins (
+    id                  bigint unsigned not null auto_increment comment 'ID',
+    game_id             int unsigned not null comment 'ゲームID',
+    message_id          bigint unsigned not null comment 'メッセージID',
+    game_participant_id int unsigned not null comment 'ゲーム参加者ID',
+    cutin_image_url     varchar(1000) not null comment 'カットイン画像url',
+    width               int unsigned not null comment '幅',
+    height              int unsigned not null comment '高さ',
+    created_at datetime          not null comment '作成日時',
+    updated_at datetime          not null comment '更新日時',
+    primary key (id),
+    unique (game_id, message_id),
+    index idx_message_cutins_participant_created (game_participant_id, created_at)
+);
+
 create table direct_messages (
     id                           bigint unsigned not null auto_increment comment 'ID',
     game_id                      int unsigned not null comment 'ゲームID',

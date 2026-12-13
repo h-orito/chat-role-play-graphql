@@ -35,6 +35,11 @@ mutation TalkDryRun($input: NewMessage!) {
         favoriteCount
         favoriteParticipantIds
       }
+      cutin {
+        url
+        width
+        height
+      }
     }
   }
 }
