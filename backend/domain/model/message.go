@@ -243,7 +243,7 @@ type MessageRepository interface {
 	FindThreadMessages(ctx context.Context, gameID uint32, messageID uint64, myself *GameParticipant) ([]Message, error)
 	FindMessageFavoriteGameParticipants(ctx context.Context, gameID uint32, messageID uint64) (GameParticipants, error)
 	RegisterMessage(ctx context.Context, gameID uint32, message Message) error
-	// FindMessageCutinUsedAtsSince は参加者が since 以降にカットインを使った日時を古い順に返す。
+	// FindMessageCutinUsedAtsSince は参加者が since より後にカットインを使った日時を古い順に返す。
 	// トランザクション内で呼ぶと、同じ参加者の同時投稿で回数制限をすり抜けないよう参加者の行をロックする。
 	FindMessageCutinUsedAtsSince(ctx context.Context, gameParticipantID uint32, since time.Time) ([]time.Time, error)
 	RegisterMessageFavorite(ctx context.Context, gameID uint32, messageID uint64, gameParticipantID uint32) error

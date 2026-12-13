@@ -553,7 +553,7 @@ func findMessageCutinUsedAtsSince(db *gorm.DB, gameParticipantID uint32, since t
 	var usedAts []time.Time
 	result := db.Model(&MessageCutin{}).
 		Where("game_participant_id = ?", gameParticipantID).
-		Where("created_at >= ?", since).
+		Where("created_at > ?", since).
 		Order("created_at asc").
 		Pluck("created_at", &usedAts)
 	if result.Error != nil {

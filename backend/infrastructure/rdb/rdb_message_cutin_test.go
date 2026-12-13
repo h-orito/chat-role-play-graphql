@@ -51,6 +51,10 @@ func TestMessageCutin(t *testing.T) {
 		if err != nil || len(usedAts) != 1 {
 			t.Fatalf("unexpected used ats: %v %v", err, usedAts)
 		}
+		usedAts, err = repo.FindMessageCutinUsedAtsSince(ctx, f.participant.ID, usedAts[0])
+		if err != nil || len(usedAts) != 0 {
+			t.Fatalf("used at equal to since should be excluded: %v %v", err, usedAts)
+		}
 		usedAts, err = repo.FindMessageCutinUsedAtsSince(ctx, f.participant.ID, time.Now().Add(time.Minute))
 		if err != nil || len(usedAts) != 0 {
 			t.Fatalf("used ats before since should be excluded: %v %v", err, usedAts)

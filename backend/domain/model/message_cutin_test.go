@@ -28,6 +28,7 @@ func TestNewMessageCutinImage(t *testing.T) {
 		{"縦長は使えない", encodePNG(t, 300, 800), true},
 		{"画像でないものは使えない", []byte("not an image"), true},
 		{"空は使えない", []byte{}, true},
+		{"幅が上限を超えるものは使えない", encodePNG(t, MessageCutinMaxPixels+1, 10), true},
 		{"上限を超えるものは使えない", append(encodePNG(t, 800, 300), make([]byte, MessageCutinMaxBytes)...), true},
 	}
 	for _, c := range cases {

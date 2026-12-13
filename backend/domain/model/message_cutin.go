@@ -25,6 +25,8 @@ const (
 	MessageCutinMaxBytes = 500 * 1024
 	// MessageCutinLimitPerWindow は 1 参加者が MessageCutinWindow の間に使えるカットインの枚数。
 	MessageCutinLimitPerWindow = 2
+	// MessageCutinMaxPixels はカットイン画像の幅・高さの上限 (ファイルサイズが小さくても巨大な画像を表示させないため)。
+	MessageCutinMaxPixels = 4096
 	// MessageCutinWindow は回数制限を数える期間。
 	MessageCutinWindow = 24 * time.Hour
 )
@@ -37,7 +39,7 @@ type MessageCutinImage struct {
 }
 
 // NewMessageCutinImage は画像ファイルを検証して MessageCutinImage を作る。
-// 500KB 以下で、横長 (幅 > 高さ) の png / jpeg / gif / webp だけを受け付ける。
+// 500KB 以下・幅高さ 4096px 以下で、横長 (幅 > 高さ) の png / jpeg / gif / webp だけを受け付ける。
 func NewMessageCutinImage(data []byte) (*MessageCutinImage, error) {
 	if len(data) == 0 {
 		return nil, NewErrBusiness("カットイン画像が空です")
@@ -48,6 +50,9 @@ func NewMessageCutinImage(data []byte) (*MessageCutinImage, error) {
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
 		return nil, NewErrBusiness("カットイン画像は png / jpeg / gif / webp のいずれかにしてください")
+	}
+	if cfg.Width > MessageCutinMaxPixels || cfg.Height > MessageCutinMaxPixels {
+		return nil, NewErrBusiness(fmt.Sprintf("カットイン画像の幅・高さは%dpx以下にしてください", MessageCutinMaxPixels))
 	}
 	if cfg.Width <= cfg.Height {
 		return nil, NewErrBusiness("カットイン画像は横長の画像にしてください")
