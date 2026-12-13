@@ -21,7 +21,7 @@ export default function ParticipantSelect({
         return (
           <label
             key={participant.id}
-            className='flex rounded-md border p-4 hover:bg-gray-100'
+            className='base-hover flex rounded-md border p-4'
             htmlFor={`participant-checkbox-${participant.id}`}
           >
             <button

@@ -23,12 +23,12 @@ export default function ParticipantsCheckbox({
         {displayParticipants.map((participant) => {
           const checked = selects.includes(participant)
           const checkedClass = checked
-            ? 'primary-border primary-background'
+            ? 'accent-border accent-selected'
             : 'base-border'
           return (
             <label
               key={participant.id}
-              className={`flex rounded-md border p-4 hover:bg-gray-100 ${checkedClass}`}
+              className={`base-hover flex rounded-md border p-4 ${checkedClass}`}
               htmlFor={`participant-checkbox-${participant.id}`}
             >
               <input

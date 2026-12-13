@@ -44,7 +44,7 @@ const Panel = (props: Props) => {
         <details open={isOpen}>
           <summary
             onClick={handleClick}
-            className='secondary-background cursor-pointer list-none rounded-t'
+            className='heading cursor-pointer list-none rounded-t'
           >
             <div className='base-border flex border-b px-3 py-2'>
               <div className='flex-1 text-lg'>{header}</div>
@@ -58,7 +58,7 @@ const Panel = (props: Props) => {
               )}
             </div>
           </summary>
-          <div className='primary-text w-full p-4'>{children}</div>
+          <div className='w-full p-4'>{children}</div>
         </details>
       </div>
     </>

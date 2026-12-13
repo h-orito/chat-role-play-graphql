@@ -46,7 +46,7 @@ const DecorateButton = ({ click, children }: DecorateButtonProps) => {
 
   return (
     <button
-      className='base-border ml-1 min-w-[24px] rounded-sm border p-1 text-xs first:ml-0 hover:bg-blue-300'
+      className='base-border base-hover ml-1 min-w-[24px] rounded-sm border p-1 text-xs first:ml-0'
       onClick={onClick}
     >
       {children}

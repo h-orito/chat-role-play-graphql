@@ -128,7 +128,7 @@ const GameStatus = () => {
 
   return (
     <div className='mb-4 px-4 text-xs'>
-      <span className='primary-border base-link rounded-md border px-1'>
+      <span className='accent-border base-link rounded-md border px-1'>
         {statusName}
       </span>
       {statusDescription && <p>{statusDescription}</p>}

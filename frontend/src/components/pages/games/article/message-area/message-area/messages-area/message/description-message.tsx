@@ -20,7 +20,7 @@ export default memo(function DescriptionMessage({
         {message.sender && (
           <div className='flex pb-1'>
             <SenderName message={message} preview={preview} />
-            <p className='secondary-text ml-auto self-end text-xs'>
+            <p className='muted-text ml-auto self-end text-xs'>
               {iso2display(message.time.sendAt)}
             </p>
           </div>

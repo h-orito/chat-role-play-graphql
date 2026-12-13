@@ -53,7 +53,7 @@ const InputText = <
   )
 
   const errorMessage = errors[name]?.message as string | undefined
-  const borderClass = errorMessage ? 'danger-border' : 'base-border'
+  const borderClass = errorMessage ? 'alert-border' : 'base-border'
 
   return (
     <div>
@@ -72,7 +72,7 @@ const InputText = <
         aria-invalid={!!errorMessage}
         {...fieldProps}
       />
-      {errorMessage && <p className='danger-text text-xs'>{errorMessage}</p>}
+      {errorMessage && <p className='alert-text text-xs'>{errorMessage}</p>}
     </div>
   )
 }

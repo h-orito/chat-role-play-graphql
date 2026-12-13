@@ -49,8 +49,8 @@ export default memo(function DirectMessageComponent({
   const starClass = isFav
     ? 'text-yellow-500'
     : myself != null && myself.id !== directMessage.sender?.participantId
-    ? 'hover:text-yellow-500 secondary-text'
-    : 'secondary-text'
+    ? 'hover:text-yellow-500 muted-text'
+    : 'muted-text'
 
   const [favorite] = useMutation<
     FavoriteDirectMutation,
@@ -117,7 +117,7 @@ export default memo(function DirectMessageComponent({
         {directMessage.sender && (
           <div className='flex pb-1'>
             <SenderName directMessage={directMessage} preview={preview} />
-            <p className='secondary-text ml-auto self-end text-xs'>
+            <p className='muted-text ml-auto self-end text-xs'>
               {iso2display(directMessage.time.sendAt)}
             </p>
           </div>
@@ -165,7 +165,7 @@ const SenderName = ({
 }) => {
   const game = useGameValue()
   const name = (
-    <p className='primary-hover-text text-xs'>
+    <p className='link-hover text-xs'>
       ENo.{directMessage.sender.entryNumber}&nbsp;
       {directMessage.sender.name}
     </p>

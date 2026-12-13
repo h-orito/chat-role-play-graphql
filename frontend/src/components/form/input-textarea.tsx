@@ -66,7 +66,7 @@ const InputTextarea = <
   )
 
   const errorMessage = errors[name]?.message as string | undefined
-  const borderClass = errorMessage ? 'danger-border' : 'base-border'
+  const borderClass = errorMessage ? 'alert-border' : 'base-border'
 
   return (
     <div>
@@ -84,7 +84,7 @@ const InputTextarea = <
         {...props}
       />
       {maxLength && <TextCount maxLength={maxLength} value={field.value} />}
-      {errorMessage && <p className='danger-text text-xs'>{errorMessage}</p>}
+      {errorMessage && <p className='alert-text text-xs'>{errorMessage}</p>}
     </div>
   )
 }
@@ -94,7 +94,7 @@ export default InputTextarea
 const TextCount = (props: { maxLength: number; value: string }) => {
   const isOver = props.value.length > props.maxLength
   return (
-    <p className={`flex justify-end ${isOver ? 'danger-text' : ''}`}>
+    <p className={`flex justify-end ${isOver ? 'alert-text' : ''}`}>
       {props.value.length} / {props.maxLength}
     </p>
   )

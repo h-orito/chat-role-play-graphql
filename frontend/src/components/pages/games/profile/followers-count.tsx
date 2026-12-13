@@ -19,7 +19,7 @@ export default function FollowersCount({ profile }: Props) {
   }
   return (
     <>
-      <button className='primary-hover-text' onClick={followersModal.open}>
+      <button className='link-hover' onClick={followersModal.open}>
         フォロワー: <span className='font-bold'>{profile.followersCount}</span>
       </button>
       {followersModal.isOpen && (

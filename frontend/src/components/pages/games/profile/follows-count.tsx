@@ -22,7 +22,7 @@ export default function FollowsCount({ profile }: Props) {
 
   return (
     <>
-      <button className='primary-hover-text' onClick={followsModal.open}>
+      <button className='link-hover' onClick={followsModal.open}>
         フォロー: <span className='font-bold'>{profile.followsCount}</span>
       </button>
       {followsModal.isOpen && (

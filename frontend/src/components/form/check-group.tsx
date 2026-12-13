@@ -37,12 +37,12 @@ export default function CheckGroup<T extends string>({
       {items.map((item, index) => {
         const roundClass =
           index === 0
-            ? 'rounded-l-sm border-l border-y'
+            ? 'rounded-l-md border-l border-y'
             : index === candidates.length - 1
-            ? 'rounded-r-sm border-r border-y'
+            ? 'rounded-r-md border-r border-y'
             : 'border'
         const checkedClass = selected.includes(item.value)
-          ? 'primary-active'
+          ? 'accent-selected'
           : ''
         return (
           <div className={`${className}`} key={item.value}>
@@ -55,7 +55,7 @@ export default function CheckGroup<T extends string>({
               onChange={handleChange}
             />
             <label
-              className={`primary-border cursor-pointer px-2 py-1 ${checkedClass} ${roundClass}`}
+              className={`accent-border cursor-pointer px-2 py-1 ${checkedClass} ${roundClass}`}
               htmlFor={`${name}_${index}`}
             >
               {item.label}

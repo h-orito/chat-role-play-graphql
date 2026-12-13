@@ -7,7 +7,7 @@ export default function WarnButton({ click, children }: Props) {
   return (
     <button
       type='button'
-      className='warning-button rounded-sm border px-4 py-1'
+      className='warning-button rounded-md px-4 py-[5px]'
       onClick={() => click()}
     >
       {children}

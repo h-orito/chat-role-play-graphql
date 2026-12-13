@@ -63,10 +63,10 @@ export default function Paging({
 
   return (
     <div className='base-border flex justify-center border-b'>
-      <ul className='flex py-2 text-xs'>
+      <ul className='flex gap-1 py-2 text-xs'>
         <li>
           <button
-            className='base-border w-8 border px-2 py-1 hover:bg-slate-200 disabled:bg-gray-400 disabled:text-white md:w-10'
+            className='base-hover w-8 rounded-md px-2 py-1 disabled:cursor-not-allowed disabled:opacity-50 md:w-10'
             onClick={() => setPageNumber(1)}
             disabled={!messages.hasPrePage}
           >
@@ -75,7 +75,7 @@ export default function Paging({
         </li>
         <li>
           <button
-            className='base-border w-8 border px-2 py-1 hover:bg-slate-200 disabled:bg-gray-400 disabled:text-white md:w-10'
+            className='base-hover w-8 rounded-md px-2 py-1 disabled:cursor-not-allowed disabled:opacity-50 md:w-10'
             onClick={() =>
               setPageNumber(
                 query?.isLatest === true
@@ -91,10 +91,10 @@ export default function Paging({
         {pageCounts.map((pageCount) => (
           <li key={pageCount}>
             <button
-              className={`base-border w-10 border px-2 py-1 hover:bg-slate-200 ${
+              className={`base-hover w-10 rounded-md px-2 py-1 ${
                 query?.isLatest !== true &&
                 pageCount === messages.currentPageNumber
-                  ? 'primary-active'
+                  ? 'accent-selected'
                   : ''
               }`}
               onClick={() => setPageNumber(pageCount)}
@@ -105,7 +105,7 @@ export default function Paging({
         ))}
         <li>
           <button
-            className='base-border w-8 border px-2 py-1 hover:bg-slate-200 disabled:bg-gray-400 disabled:text-white md:w-10'
+            className='base-hover w-8 rounded-md px-2 py-1 disabled:cursor-not-allowed disabled:opacity-50 md:w-10'
             onClick={() =>
               setPageNumber(
                 query?.isLatest === true
@@ -120,7 +120,7 @@ export default function Paging({
         </li>
         <li>
           <button
-            className='base-border w-8 border px-2 py-1 hover:bg-slate-200 disabled:bg-gray-400 disabled:text-white md:w-10'
+            className='base-hover w-8 rounded-md px-2 py-1 disabled:cursor-not-allowed disabled:opacity-50 md:w-10'
             onClick={() => setPageNumber(messages.allPageCount)}
             disabled={!messages.hasNextPage}
           >
@@ -130,8 +130,8 @@ export default function Paging({
         {query?.isDesc === false && (
           <li>
             <button
-              className={`base-border w-12 border px-2 py-1 hover:bg-slate-200 disabled:bg-gray-400 disabled:text-white ${
-                query?.isLatest === true ? 'primary-active' : ''
+              className={`base-hover w-12 rounded-md px-2 py-1 disabled:cursor-not-allowed disabled:opacity-50 ${
+                query?.isLatest === true ? 'accent-selected' : ''
               }`}
               onClick={() => setLatest()}
             >

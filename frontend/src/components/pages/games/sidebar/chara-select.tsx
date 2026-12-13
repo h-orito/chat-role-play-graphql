@@ -26,7 +26,7 @@ export default function CharaSelect({ charas, setValue }: Props) {
         return (
           <button
             key={chara.id}
-            className={`base-border rounded-md border p-2 hover:bg-gray-100`}
+            className={`base-border base-hover rounded-md border p-2`}
             onClick={(e: React.MouseEvent) => handleClick(e, chara.id)}
           >
             <div className='flex justify-center'>
