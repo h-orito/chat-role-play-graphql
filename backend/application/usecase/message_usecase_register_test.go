@@ -81,7 +81,7 @@ func TestRegisterMessagePermission(t *testing.T) {
 				Type:   c.msgType,
 				Sender: &model.MessageSender{SenderName: "name"},
 			}
-			got, err := u.RegisterMessageDryRun(context.Background(), dmTestGameID, model.User{UserName: c.user}, msg)
+			got, err := u.RegisterMessageDryRun(context.Background(), dmTestGameID, model.User{UserName: c.user}, msg, nil)
 			if c.ok && (err != nil || got == nil) {
 				t.Errorf("want ok, got %v, err=%v", got, err)
 			}

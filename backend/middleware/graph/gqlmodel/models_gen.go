@@ -310,6 +310,7 @@ type Message struct {
 	Receiver  *MessageReceiver  `json:"receiver,omitempty"`
 	ReplyTo   *MessageRecipient `json:"replyTo,omitempty"`
 	Reactions *MessageReactions `json:"reactions"`
+	Cutin     *MessageCutin     `json:"cutin,omitempty"`
 }
 
 type MessageContent struct {
@@ -317,6 +318,18 @@ type MessageContent struct {
 	Number            int         `json:"number"`
 	Text              string      `json:"text"`
 	IsConvertDisabled bool        `json:"isConvertDisabled"`
+}
+
+type MessageCutin struct {
+	URL    *string `json:"url,omitempty"`
+	Width  int     `json:"width"`
+	Height int     `json:"height"`
+}
+
+type MessageCutinQuota struct {
+	Remaining       int        `json:"remaining"`
+	Limit           int        `json:"limit"`
+	NextAvailableAt *time.Time `json:"nextAvailableAt,omitempty"`
 }
 
 type MessageNotificationCondition struct {
@@ -504,14 +517,15 @@ type NewGameTimeSetting struct {
 }
 
 type NewMessage struct {
-	GameID                string      `json:"gameId"`
-	Type                  MessageType `json:"type"`
-	IconID                *string     `json:"iconId,omitempty"`
-	Name                  *string     `json:"name,omitempty"`
-	ReceiverParticipantID *string     `json:"receiverParticipantId,omitempty"`
-	ReplyToMessageID      *string     `json:"replyToMessageId,omitempty"`
-	Text                  string      `json:"text"`
-	IsConvertDisabled     bool        `json:"isConvertDisabled"`
+	GameID                string          `json:"gameId"`
+	Type                  MessageType     `json:"type"`
+	IconID                *string         `json:"iconId,omitempty"`
+	Name                  *string         `json:"name,omitempty"`
+	ReceiverParticipantID *string         `json:"receiverParticipantId,omitempty"`
+	ReplyToMessageID      *string         `json:"replyToMessageId,omitempty"`
+	Text                  string          `json:"text"`
+	IsConvertDisabled     bool            `json:"isConvertDisabled"`
+	CutinImageFile        *graphql.Upload `json:"cutinImageFile,omitempty"`
 }
 
 type NewMessageFavorite struct {

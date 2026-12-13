@@ -340,6 +340,11 @@ func (r *queryResolver) Messages(ctx context.Context, gameID string, query gqlmo
 	return r.messages(ctx, gameID, query)
 }
 
+// MyMessageCutinQuota is the resolver for the myMessageCutinQuota field.
+func (r *queryResolver) MyMessageCutinQuota(ctx context.Context, gameID string) (*gqlmodel.MessageCutinQuota, error) {
+	return r.myMessageCutinQuota(ctx, gameID)
+}
+
 // MessagesLatestUnixTimeMilli is the resolver for the messagesLatestUnixTimeMilli field.
 func (r *queryResolver) MessagesLatestUnixTimeMilli(ctx context.Context, gameID string, query gqlmodel.MessagesQuery) (uint64, error) {
 	return r.messagesLatestUnixTimeMilli(ctx, gameID, query)

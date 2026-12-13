@@ -76,8 +76,8 @@ func injectResolver(
 	charaUsecase := injectCharaUsecase(charaService, tx)
 	gameUsecase := injectGameUsecase(gameService, playerService, charaService, gameMasterDomainService, participateDomainService, tx)
 	playerUsecase := injectPlayerUsecase(playerService, tx)
-	messageUsecase := injectMessageUsecase(messageService, gameService, playerService, messageDomainService, gameMasterDomainService, tx)
 	imageUsecase := injectImageUsecase()
+	messageUsecase := injectMessageUsecase(messageService, gameService, playerService, messageDomainService, gameMasterDomainService, imageUsecase, tx)
 	loaders := injectLoaders(playerUsecase, gameUsecase, charaUsecase)
 	return graphql.NewResolver(
 		charaUsecase,
@@ -133,6 +133,7 @@ func injectMessageUsecase(
 	playerService app_service.PlayerService,
 	messageDomainService dom_service.MessageDomainService,
 	gameMasterDomainService dom_service.GameMasterDomainService,
+	imageUsecase usecase.ImageUsecase,
 	tx usecase.Transaction,
 ) usecase.MessageUsecase {
 	return usecase.NewMessageUsecase(
@@ -141,6 +142,7 @@ func injectMessageUsecase(
 		playerService,
 		messageDomainService,
 		gameMasterDomainService,
+		imageUsecase,
 		tx,
 	)
 }

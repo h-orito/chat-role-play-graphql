@@ -117,6 +117,18 @@ func (repo *MessageRepository) RegisterMessage(ctx context.Context, gameID uint3
 	return registerMessage(tx, gameID, message)
 }
 
+func (repo *MessageRepository) FindMessageCutinUsedAtsSince(ctx context.Context, gameParticipantID uint32, since time.Time) ([]time.Time, error) {
+	if tx, ok := GetTx(ctx); ok {
+		// 同じ参加者のカットイン付き投稿を直列にして、同時投稿で回数制限をすり抜けないようにする
+		var id uint32
+		if result := tx.Raw("SELECT id FROM game_participants WHERE id = ? FOR UPDATE", gameParticipantID).Scan(&id); result.Error != nil {
+			return nil, fmt.Errorf("failed to lock: %s", result.Error)
+		}
+		return findMessageCutinUsedAtsSince(tx, gameParticipantID, since)
+	}
+	return findMessageCutinUsedAtsSince(repo.db.Conn(ctx), gameParticipantID, since)
+}
+
 func (repo *MessageRepository) RegisterMessageFavorite(ctx context.Context, gameID uint32, messageID uint64, gameParticipantID uint32) error {
 	tx, ok := GetTx(ctx)
 	if !ok {
@@ -201,9 +213,14 @@ func findMessages(db *gorm.DB, gameID uint32, query model.MessagesQuery, myself 
 	if err != nil {
 		return model.Messages{}, err
 	}
-	favs, err := findRdbMessageFavoritesByMessageIDs(db, gameID, array.Map(rdb, func(m Message) uint64 {
+	messageIDs := array.Map(rdb, func(m Message) uint64 {
 		return m.ID
-	}))
+	})
+	favs, err := findRdbMessageFavoritesByMessageIDs(db, gameID, messageIDs)
+	if err != nil {
+		return model.Messages{}, err
+	}
+	cutins, err := findRdbMessageCutinsByMessageIDs(db, gameID, messageIDs)
 	if err != nil {
 		return model.Messages{}, err
 	}
@@ -214,7 +231,7 @@ func findMessages(db *gorm.DB, gameID uint32, query model.MessagesQuery, myself 
 			return fav.GameParticipantID
 		})
 
-		return *m.ToModel(pIDs)
+		return *m.ToModel(pIDs, cutins[m.ID])
 	})
 	latestUnixTimeMilli, err := selectMaxMessageSendUnixTimeMilli(db, gameID, query, myself)
 	if err != nil {
@@ -408,7 +425,11 @@ func findMessage(db *gorm.DB, gameID uint32, ID uint64) (*model.Message, error) 
 	favPIDs := array.Map(favs, func(fav MessageFavorite) uint32 {
 		return fav.GameParticipantID
 	})
-	return rdb.ToModel(favPIDs), nil
+	cutins, err := findRdbMessageCutinsByMessageIDs(db, gameID, []uint64{ID})
+	if err != nil {
+		return nil, err
+	}
+	return rdb.ToModel(favPIDs, cutins[ID]), nil
 }
 
 func findRdbMessage(db *gorm.DB, gameID uint32, ID uint64) (*Message, error) {
@@ -486,9 +507,59 @@ func registerMessage(tx *gorm.DB, gameID uint32, message model.Message) error {
 		if message.ReplyTo != nil {
 			updateReplyCount(tx, message.ReplyTo.MessageID)
 		}
+		if message.Cutin != nil && message.Sender != nil {
+			if err := registerMessageCutin(tx, gameID, rdb.ID, message.Sender.GameParticipantID, *message.Cutin); err != nil {
+				return err
+			}
+		}
 		return nil
 	}
 	return fmt.Errorf("failed to create: duplicated key")
+}
+
+func registerMessageCutin(tx *gorm.DB, gameID uint32, messageID uint64, gameParticipantID uint32, cutin model.MessageCutin) error {
+	rdb := MessageCutin{
+		GameID:            gameID,
+		MessageID:         messageID,
+		GameParticipantID: gameParticipantID,
+		CutinImageURL:     cutin.ImageURL,
+		Width:             cutin.Width,
+		Height:            cutin.Height,
+	}
+	if result := tx.Create(&rdb); result.Error != nil {
+		return fmt.Errorf("failed to create: %s", result.Error)
+	}
+	return nil
+}
+
+// findRdbMessageCutinsByMessageIDs は発言 ID ごとのカットインを返す (カットインの無い発言は含まない)。
+func findRdbMessageCutinsByMessageIDs(db *gorm.DB, gameID uint32, messageIDs []uint64) (map[uint64]*MessageCutin, error) {
+	cutins := map[uint64]*MessageCutin{}
+	if len(messageIDs) == 0 {
+		return cutins, nil
+	}
+	var rdb []MessageCutin
+	result := db.Model(&MessageCutin{}).Where("game_id = ?", gameID).Where("message_id in (?)", messageIDs).Find(&rdb)
+	if result.Error != nil {
+		return nil, fmt.Errorf("failed to find: %s", result.Error)
+	}
+	for i := range rdb {
+		cutins[rdb[i].MessageID] = &rdb[i]
+	}
+	return cutins, nil
+}
+
+func findMessageCutinUsedAtsSince(db *gorm.DB, gameParticipantID uint32, since time.Time) ([]time.Time, error) {
+	var usedAts []time.Time
+	result := db.Model(&MessageCutin{}).
+		Where("game_participant_id = ?", gameParticipantID).
+		Where("created_at > ?", since).
+		Order("created_at asc").
+		Pluck("created_at", &usedAts)
+	if result.Error != nil {
+		return nil, fmt.Errorf("failed to find: %s", result.Error)
+	}
+	return usedAts, nil
 }
 
 func selectMaxMessageNumber(db *gorm.DB, gameID uint32, message model.Message) (uint32, error) {

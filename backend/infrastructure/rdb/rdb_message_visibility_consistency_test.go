@@ -76,6 +76,7 @@ func TestMessageVisibilityOfListMatchesSingleMessage(t *testing.T) {
 				dom_service.NewMessageDomainService(gmDomainService),
 				gmDomainService,
 				nil,
+				nil,
 			)
 			all, err := messageRepo.FindMessages(ctx, game.ID, model.MessagesQuery{}, nil)
 			if err != nil || len(all.List) != 8 {

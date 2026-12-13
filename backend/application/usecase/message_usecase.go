@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"bytes"
 	"chat-role-play/application/app_service"
 	"chat-role-play/domain/dom_service"
 	"chat-role-play/domain/model"
@@ -18,8 +19,9 @@ type MessageUsecase interface {
 	FindMessageReplies(ctx context.Context, gameID uint32, messageID uint64, user *model.User) ([]model.Message, error)
 	FindThreadMessages(ctx context.Context, gameID uint32, messageID uint64, user *model.User) ([]model.Message, error)
 	FindMessageFavoriteGameParticipants(ctx context.Context, gameID uint32, messageID uint64, user *model.User) (model.GameParticipants, error)
-	RegisterMessage(ctx context.Context, gameID uint32, user model.User, message model.Message) error
-	RegisterMessageDryRun(ctx context.Context, gameID uint32, user model.User, message model.Message) (*model.Message, error)
+	RegisterMessage(ctx context.Context, gameID uint32, user model.User, message model.Message, cutinImage *model.MessageCutinImage) error
+	RegisterMessageDryRun(ctx context.Context, gameID uint32, user model.User, message model.Message, cutinImage *model.MessageCutinImage) (*model.Message, error)
+	FindMyMessageCutinQuota(ctx context.Context, gameID uint32, user model.User) (*model.MessageCutinQuota, error)
 	RegisterMessageFavorite(ctx context.Context, gameID uint32, user model.User, messageID uint64) error
 	DeleteMessageFavorite(ctx context.Context, gameID uint32, user model.User, messageID uint64) error
 	// participant group
@@ -43,6 +45,7 @@ type messageUsecase struct {
 	playerService           app_service.PlayerService
 	messageDomainService    dom_service.MessageDomainService
 	gameMasterDomainService dom_service.GameMasterDomainService
+	imageUsecase            ImageUsecase
 	transaction             Transaction
 }
 
@@ -52,6 +55,7 @@ func NewMessageUsecase(
 	playerService app_service.PlayerService,
 	messageDomainService dom_service.MessageDomainService,
 	gameMasterDomainService dom_service.GameMasterDomainService,
+	imageUsecase ImageUsecase,
 	tx Transaction,
 ) MessageUsecase {
 	return &messageUsecase{
@@ -60,6 +64,7 @@ func NewMessageUsecase(
 		playerService:           playerService,
 		messageDomainService:    messageDomainService,
 		gameMasterDomainService: gameMasterDomainService,
+		imageUsecase:            imageUsecase,
 		transaction:             tx,
 	}
 }
@@ -245,9 +250,10 @@ func (s *messageUsecase) RegisterMessage(
 	gameID uint32,
 	user model.User,
 	message model.Message,
+	cutinImage *model.MessageCutinImage,
 ) error {
 	_, err := s.transaction.DoInTx(ctx, func(ctx context.Context) (interface{}, error) {
-		msg, err := s.assertRegisterMessage(ctx, gameID, user, message)
+		msg, err := s.assertRegisterMessage(ctx, gameID, user, message, cutinImage)
 		if err != nil {
 			return nil, err
 		}
@@ -271,6 +277,14 @@ func (s *messageUsecase) RegisterMessage(
 				ReceiverEntryNumber: replyToMessage.Sender.SenderEntryNumber,
 			}
 		}
+		if cutinImage != nil {
+			// 判定をすべて通ってからアップロードする (弾かれる投稿で画像だけ残らないように)
+			url, err := s.imageUsecase.Upload(bytes.NewReader(cutinImage.Data))
+			if err != nil {
+				return nil, err
+			}
+			msg.Cutin.ImageURL = *url
+		}
 		return nil, s.messageService.RegisterMessage(ctx, *game, *msg)
 	})
 	return err
@@ -281,8 +295,9 @@ func (s *messageUsecase) RegisterMessageDryRun(
 	gameID uint32,
 	user model.User,
 	message model.Message,
+	cutinImage *model.MessageCutinImage,
 ) (*model.Message, error) {
-	msg, err := s.assertRegisterMessage(ctx, gameID, user, message)
+	msg, err := s.assertRegisterMessage(ctx, gameID, user, message, cutinImage)
 	if err != nil {
 		return nil, err
 	}
@@ -295,11 +310,27 @@ func (s *messageUsecase) RegisterMessageDryRun(
 	return msg, nil
 }
 
+func (s *messageUsecase) FindMyMessageCutinQuota(ctx context.Context, gameID uint32, user model.User) (*model.MessageCutinQuota, error) {
+	myself, err := s.findMyGameParticipant(ctx, gameID, user)
+	if err != nil {
+		return nil, err
+	}
+	if myself == nil {
+		return nil, nil
+	}
+	quota, err := s.messageService.FindMessageCutinQuota(ctx, myself.ID)
+	if err != nil {
+		return nil, err
+	}
+	return &quota, nil
+}
+
 func (s *messageUsecase) assertRegisterMessage(
 	ctx context.Context,
 	gameID uint32,
 	user model.User,
 	message model.Message,
+	cutinImage *model.MessageCutinImage,
 ) (*model.Message, error) {
 	game, player, authorities, myself, err := s.findRegisterMessageActor(ctx, gameID, user)
 	if err != nil {
@@ -307,6 +338,23 @@ func (s *messageUsecase) assertRegisterMessage(
 	}
 	if err := s.messageDomainService.AssertRegisterMessage(*game, *player, authorities, myself, message); err != nil {
 		return nil, err
+	}
+	var cutin *model.MessageCutin
+	if cutinImage != nil {
+		if myself == nil {
+			return nil, fmt.Errorf("not participating in this game")
+		}
+		quota, err := s.messageService.FindMessageCutinQuota(ctx, myself.ID)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.messageDomainService.AssertRegisterMessageCutin(*myself, message.Type, quota); err != nil {
+			return nil, err
+		}
+		cutin = &model.MessageCutin{
+			Width:  cutinImage.Width,
+			Height: cutinImage.Height,
+		}
 	}
 	latestPeriod := game.Periods[len(game.Periods)-1]
 	var sender *model.MessageSender
@@ -343,6 +391,7 @@ func (s *messageUsecase) assertRegisterMessage(
 		Receiver:     receiver,
 		ReplyTo:      message.ReplyTo,
 		Content:      message.Content,
+		Cutin:        cutin,
 	}, nil
 }
 

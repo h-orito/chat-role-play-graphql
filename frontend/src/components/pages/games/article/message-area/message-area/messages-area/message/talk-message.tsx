@@ -31,13 +31,16 @@ type MessageProps = {
   handleReply: (message: Message) => void
   preview?: boolean
   shouldDisplayReplyTo?: boolean
+  // プレビュー時のカットイン画像 (登録前は URL が無いため)
+  cutinPreviewUrl?: string
 }
 
 export default memo(function TalkMessage({
   message,
   handleReply,
   preview = false,
-  shouldDisplayReplyTo = false
+  shouldDisplayReplyTo = false,
+  cutinPreviewUrl
 }: MessageProps) {
   const [showReplies, setShowReplies] = useState<boolean>(false)
   const [replies, setReplies] = useState<Message[]>([])
@@ -70,6 +73,7 @@ export default memo(function TalkMessage({
             </p>
           </div>
         )}
+        <Cutin message={message} previewUrl={cutinPreviewUrl} />
         <div className='flex'>
           <div>
             <SenderIcon
@@ -113,6 +117,32 @@ export default memo(function TalkMessage({
     </div>
   )
 })
+
+// カットイン画像は発言欄の横幅いっぱいに、アイコン・本文とは別の段に表示する。
+// 元画像より大きくは引き伸ばさない (PC など広い画面ではぼやけて場所を取りすぎるため中央寄せにする)
+const Cutin = ({
+  message,
+  previewUrl
+}: {
+  message: Message
+  previewUrl?: string
+}) => {
+  const url = message.cutin?.url ?? previewUrl
+  if (message.cutin == null || url == null) return <></>
+  return (
+    <div className='-mx-4 my-2'>
+      <img
+        className='mx-auto block h-auto w-full'
+        style={{ maxWidth: `${message.cutin.width}px` }}
+        src={url}
+        width={message.cutin.width}
+        height={message.cutin.height}
+        alt='カットイン'
+        loading='lazy'
+      />
+    </div>
+  )
+}
 
 const ReceiverName = ({
   message,

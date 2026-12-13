@@ -1,6 +1,5 @@
 import MessageText from '@/components/pages/games/article/message-area/message-text/message-text'
 import PageHeader from '@/components/pages/page-header'
-import { PencilSquareIcon } from '@heroicons/react/24/outline'
 import Head from 'next/head'
 import Link from 'next/link'
 
@@ -140,9 +139,20 @@ export default function Instructions() {
                     </ul>
                   </li>
                   <li>
-                    ホーム画面またはフォロー画面の右下に表示される{' '}
-                    <PencilSquareIcon className='size-4' />{' '}
-                    をクリックすると発言フォームを表示できます
+                    発言フォームはホーム画面のメッセージ一覧の一番下にあります（画面下部の「最下部へ」で移動できます）
+                    <ul className='ml-8 list-inside list-disc py-1 text-left text-xs leading-5'>
+                      <li>
+                        発言フォームの「固定」を押すと、スクロールしても画面下部に表示したままにできます
+                      </li>
+                    </ul>
+                  </li>
+                  <li>
+                    通常発言にはカットイン画像を付けられます。横長の画像のみで、自動で
+                    WebP
+                    に変換して500KB以内に縮小します。ゲームごとに24時間で2枚まで使えます
+                    <ul className='ml-8 list-inside list-disc py-1 text-left text-xs leading-5'>
+                      <li>キャラチップ利用の場合、カットインは使えません</li>
+                    </ul>
                   </li>
                 </ul>
               </li>

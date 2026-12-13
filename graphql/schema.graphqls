@@ -275,6 +275,23 @@ type Message {
   receiver: MessageReceiver
   replyTo: MessageRecipient
   reactions: MessageReactions!
+  cutin: MessageCutin
+}
+
+# 発言と一緒に表示するカットイン画像（通常発言のみ）
+type MessageCutin {
+  # 登録前のプレビュー (registerMessageDryRun) では null
+  url: String
+  width: Int!
+  height: Int!
+}
+
+# カットインを使える残り枚数（直近 24 時間、参加ゲームごと）
+type MessageCutinQuota {
+  remaining: Int!
+  limit: Int!
+  # 残りが 0 のとき、次に使えるようになる日時
+  nextAvailableAt: DateTime
 }
 
 type MessageContent {
@@ -379,6 +396,7 @@ type Query {
   player(id: ID!): Player
   myPlayer: Player
   messages(gameId: ID!, query: MessagesQuery!): Messages!
+  myMessageCutinQuota(gameId: ID!): MessageCutinQuota
   messagesLatestUnixTimeMilli(gameId: ID!, query: MessagesQuery!): Long!
   message(gameId: ID!, messageId: ID!): Message
   messageReplies(gameId: ID!, messageId: ID!): [Message!]!
@@ -992,6 +1010,7 @@ input NewMessage {
   replyToMessageId: ID
   text: String!
   isConvertDisabled: Boolean!
+  cutinImageFile: Upload
 }
 
 type RegisterMessageDryRunPayload {

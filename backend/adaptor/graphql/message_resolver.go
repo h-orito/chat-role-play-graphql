@@ -6,7 +6,9 @@ import (
 	"chat-role-play/middleware/graph/gqlmodel"
 	"chat-role-play/util/array"
 	"context"
+	"io"
 
+	"github.com/99designs/gqlgen/graphql"
 	"github.com/graph-gophers/dataloader"
 )
 
@@ -23,7 +25,11 @@ func (r *mutationResolver) registerMessageDryRun(ctx context.Context, input gqlm
 	if err != nil {
 		return nil, err
 	}
-	m, err := r.messageUsecase.RegisterMessageDryRun(ctx, gameID, *user, *msg)
+	cutinImage, err := readCutinImage(input.CutinImageFile)
+	if err != nil {
+		return nil, err
+	}
+	m, err := r.messageUsecase.RegisterMessageDryRun(ctx, gameID, *user, *msg, cutinImage)
 	if err != nil {
 		return nil, err
 	}
@@ -45,11 +51,51 @@ func (r *mutationResolver) registerMessage(ctx context.Context, input gqlmodel.N
 	if err != nil {
 		return nil, err
 	}
-	if err := r.messageUsecase.RegisterMessage(ctx, gameID, *user, *msg); err != nil {
+	cutinImage, err := readCutinImage(input.CutinImageFile)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.messageUsecase.RegisterMessage(ctx, gameID, *user, *msg, cutinImage); err != nil {
 		return nil, err
 	}
 	return &gqlmodel.RegisterMessagePayload{
 		Ok: true,
+	}, nil
+}
+
+// readCutinImage はアップロードされたカットイン画像を読み込んで検証する。未指定なら nil。
+func readCutinImage(file *graphql.Upload) (*model.MessageCutinImage, error) {
+	if file == nil {
+		return nil, nil
+	}
+	// 上限を 1 バイト超えるところまで読めば、上限超えかどうか判定できる
+	data, err := io.ReadAll(io.LimitReader(file.File, model.MessageCutinMaxBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	return model.NewMessageCutinImage(data)
+}
+
+func (r *queryResolver) myMessageCutinQuota(ctx context.Context, gameID string) (*gqlmodel.MessageCutinQuota, error) {
+	gID, err := idToUint32(gameID)
+	if err != nil {
+		return nil, err
+	}
+	user := auth.GetUser(ctx)
+	if user == nil {
+		return nil, nil
+	}
+	quota, err := r.messageUsecase.FindMyMessageCutinQuota(ctx, gID, *user)
+	if err != nil {
+		return nil, err
+	}
+	if quota == nil {
+		return nil, nil
+	}
+	return &gqlmodel.MessageCutinQuota{
+		Remaining:       int(quota.Remaining),
+		Limit:           int(quota.Limit),
+		NextAvailableAt: quota.NextAvailableAt,
 	}, nil
 }
 
